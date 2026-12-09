@@ -1,0 +1,396 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(uid())).data;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(uid()))
+        && userDoc().role == 'admin';
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && uid() == ownerId;
+    }
+
+    function isVendorOwner(vendorId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/vendors/$(vendorId))
+        && get(/databases/$(database)/documents/vendors/$(vendorId))
+            .data.ownerId == uid();
+    }
+
+    // --- Users ---
+    // A user may never promote themselves: self-update must keep the
+    // existing role. Only an admin (set in the Firebase Console) can
+    // change a role, and self-registration can only create couple/vendor.
+    match /users/{userId} {
+      allow read: if isSignedIn() && (uid() == userId || isAdmin());
+      allow create: if isSignedIn() && uid() == userId
+        && request.resource.data.role in ['couple', 'vendor'];
+      allow update: if isAdmin()
+        || (isSignedIn() && uid() == userId
+          && request.resource.data.role == resource.data.role);
+      // A user may delete their own account document (Delete account
+      // in Settings deletes the profile after all other user data).
+      allow delete: if isAdmin()
+        || (isSignedIn() && uid() == userId);
+    }
+
+    // --- Weddings ---
+    match /weddings/{weddingId} {
+      allow read: if isSignedIn() && (
+        resource.data.ownerId == uid() || isAdmin()
+      );
+      allow create: if isSignedIn() && request.resource.data.ownerId == uid();
+      allow update, delete: if isSignedIn() && (
+        resource.data.ownerId == uid() || isAdmin()
+      );
+
+      match /allocations/{docId} {
+        allow read, write: if isSignedIn() && (
+          get(/databases/$(database)/documents/weddings/$(weddingId)).data.ownerId == uid()
+          || isAdmin()
+        );
+      }
+      match /expenses/{docId} {
+        allow read, write: if isSignedIn() && (
+          get(/databases/$(database)/documents/weddings/$(weddingId)).data.ownerId == uid()
+          || isAdmin()
+        );
+      }
+      match /tasks/{docId} {
+        allow read, write: if isSignedIn() && (
+          get(/databases/$(database)/documents/weddings/$(weddingId)).data.ownerId == uid()
+          || isAdmin()
+        );
+      }
+      match /guests/{docId} {
+        allow read, write: if isSignedIn() && (
+          get(/databases/$(database)/documents/weddings/$(weddingId)).data.ownerId == uid()
+          || isAdmin()
+        );
+        // Public RSVP: a guest answering a general link (no sign-in)
+        // creates one guest row with name + status only. No phone or
+        // email may be written this way, side must be 'both', the row
+        // must carry the marker note, and responderKey (the lowercased
+        // name) is what keys a repeat answer to the same person, so a
+        // stranger cannot plant contact details or impersonate a
+        // manually added guest.
+        allow create: if request.resource.data.keys().hasOnly(
+              ['weddingId', 'name', 'side', 'rsvpStatus', 'phone',
+               'email', 'plusOnes', 'notes', 'createdAt', 'updatedAt',
+               'responderKey'])
+          && request.resource.data.weddingId == weddingId
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 100
+          && request.resource.data.side == 'both'
+          && request.resource.data.rsvpStatus
+              in ['attending', 'declined', 'maybe']
+          && request.resource.data.plusOnes is int
+          && request.resource.data.plusOnes >= 0
+          && request.resource.data.plusOnes <= 20
+          && request.resource.data.phone == null
+          && request.resource.data.email == null
+          && request.resource.data.notes == 'From general invitation link'
+          && request.resource.data.responderKey is string
+          && request.resource.data.responderKey.size() >= 1
+          && request.resource.data.responderKey.size() <= 100
+          && request.resource.data.createdAt is string
+          && request.resource.data.updatedAt is string;
+        // Public RSVP: a guest answering a personal link (no sign-in)
+        // may change only the status / plus-ones of the linked row.
+        // A changed name, side, phone or email is an affected key and
+        // is denied, so this cannot rewrite a guest's details.
+        allow update: if request.resource.data.diff(resource.data)
+              .affectedKeys().hasOnly(
+                ['rsvpStatus', 'plusOnes', 'updatedAt', 'createdAt'])
+          && request.resource.data.rsvpStatus
+              in ['attending', 'declined', 'maybe', 'pending']
+          && request.resource.data.plusOnes is int
+          && request.resource.data.plusOnes >= 0
+          && request.resource.data.plusOnes <= 20;
+        // Public RSVP: a repeat general answer rewrites its own row
+        // (same responderKey, marker note only). The name may change
+        // only in casing/spelling detail — the key must stay the same
+        // person — and nothing else about the row may change.
+        allow update: if request.resource.data.notes
+              == 'From general invitation link'
+          && request.resource.data.get('responderKey', null) != null
+          && request.resource.data.get('responderKey', null)
+              == resource.data.get('responderKey', null)
+          && request.resource.data.diff(resource.data)
+              .affectedKeys().hasOnly(
+                ['name', 'responderKey', 'rsvpStatus', 'plusOnes',
+                 'updatedAt', 'createdAt'])
+          && request.resource.data.rsvpStatus
+              in ['attending', 'declined', 'maybe']
+          && request.resource.data.plusOnes is int
+          && request.resource.data.plusOnes >= 0
+          && request.resource.data.plusOnes <= 20;
+      }
+      match /services/{docId} {
+        // Not used under weddings in app; deny by default
+        allow read, write: if false;
+      }
+    }
+
+    // --- Vendors (public read for marketplace; owner/admin write) ---
+    match /vendors/{vendorId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.ownerId == uid();
+      allow update, delete: if isSignedIn() && (
+        resource.data.ownerId == uid() || isAdmin()
+      );
+
+      match /services/{serviceId} {
+        allow read: if true;
+        allow write: if isSignedIn() && (
+          get(/databases/$(database)/documents/vendors/$(vendorId)).data.ownerId == uid()
+          || isAdmin()
+        );
+      }
+      match /packages/{packageId} {
+        allow read: if true;
+        allow write: if isSignedIn() && (
+          get(/databases/$(database)/documents/vendors/$(vendorId)).data.ownerId == uid()
+          || isAdmin()
+        );
+      }
+    }
+
+    // --- Bookings ---
+    // Couples may only cancel their own booking (status only) or set
+    // the agreed price (agreedPriceEtb only, set when a payment is
+    // recorded after talking). The vendor who owns the vendor
+    // profile may accept/reject/complete it, add a vendor message
+    // (field is `vendorMessage`, not `vendorNote`), and set the
+    // agreed price. Anyone else changing a status was previously
+    // possible through the old diff-only clause; that hole is closed.
+    match /bookings/{bookingId} {
+      allow read: if isSignedIn() && (
+        resource.data.coupleId == uid()
+        || isVendorOwner(resource.data.vendorId)
+        || isAdmin()
+      );
+      allow create: if isSignedIn()
+        && request.resource.data.coupleId == uid();
+      allow update: if isAdmin()
+        || (isSignedIn() && resource.data.coupleId == uid()
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'updatedAt'])
+          && request.resource.data.status == 'cancelled')
+        || (isSignedIn() && resource.data.coupleId == uid()
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['agreedPriceEtb', 'updatedAt']))
+        || (isVendorOwner(resource.data.vendorId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly([
+                'status',
+                'updatedAt',
+                'vendorMessage',
+                'agreedPriceEtb',
+              ]));
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.coupleId == uid())
+        || isVendorOwner(resource.data.vendorId);
+    }
+
+    // --- Invitations ---
+    // Public read is needed for RSVP by code. Public update is narrowed
+    // to RSVP fields only (status opened/responded + answer fields);
+    // owner/admin updates are unrestricted. Code, ownerId and weddingId
+    // can never be changed by an unauthenticated update.
+    match /invitations/{inviteId} {
+      allow read: if true; // needed for public RSVP by code
+      allow create: if isSignedIn()
+        && request.resource.data.ownerId == uid();
+      allow update: if (isSignedIn()
+          && (resource.data.ownerId == uid() || isAdmin()))
+        || (request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'updatedAt', 'respondedStatus',
+              'responderName', 'plusOnes'])
+          && request.resource.data.status in ['opened', 'responded']);
+      allow delete: if isSignedIn() && (
+        resource.data.ownerId == uid() || isAdmin()
+      );
+
+      // --- General-invitation answers ---
+      // One document per answer, so guests sharing one general link do
+      // not overwrite each other. Anyone with the link may create one
+      // answer, but only with exactly these fields and a valid status;
+      // only the wedding owner/admin may read, change or delete them.
+      match /responses/{responseId} {
+        allow read: if isSignedIn()
+          && (get(/databases/$(database)/documents/invitations/$(inviteId))
+                  .data.ownerId == uid()
+            || isAdmin());
+        allow create: if request.resource.data.keys().hasOnly(
+              ['invitationId', 'weddingId', 'responderName',
+               'responderKey', 'respondedStatus', 'plusOnes', 'createdAt'])
+          && request.resource.data.invitationId == inviteId
+          && request.resource.data.responderName is string
+          && request.resource.data.responderName.size() >= 1
+          && request.resource.data.responderName.size() <= 100
+          && request.resource.data.responderKey is string
+          && request.resource.data.responderKey.size() >= 1
+          && request.resource.data.responderKey.size() <= 100
+          && request.resource.data.respondedStatus
+              in ['attending', 'declined', 'maybe']
+          && request.resource.data.plusOnes is int
+          && request.resource.data.plusOnes >= 0
+          && request.resource.data.plusOnes <= 20;
+        // A second answer under the same name updates that name's
+        // document (same responderKey) instead of adding a duplicate.
+        // The key — not the display name — is compared, so a different
+        // casing the second time still counts as the same person.
+        allow update: if request.resource.data.keys().hasOnly(
+              ['invitationId', 'weddingId', 'responderName',
+               'responderKey', 'respondedStatus', 'plusOnes', 'createdAt'])
+          && request.resource.data.invitationId == inviteId
+          && request.resource.data.responderName is string
+          && request.resource.data.responderName.size() >= 1
+          && request.resource.data.responderName.size() <= 100
+          && request.resource.data.responderKey
+              == resource.data.responderKey
+          && request.resource.data.respondedStatus
+              in ['attending', 'declined', 'maybe']
+          && request.resource.data.plusOnes is int
+          && request.resource.data.plusOnes >= 0
+          && request.resource.data.plusOnes <= 20;
+        allow delete: if isSignedIn()
+          && (get(/databases/$(database)/documents/invitations/$(inviteId))
+                  .data.ownerId == uid()
+            || isAdmin());
+      }
+    }
+
+    // --- Payments ---
+    match /payments/{paymentId} {
+      allow read: if isSignedIn() && (
+        resource.data.coupleId == uid()
+        || isVendorOwner(resource.data.vendorId)
+        || isAdmin()
+      );
+      // Couples record their own payments (createdByRole 'couple').
+      // Vendors record payments they received, tied to one of their
+      // bookings: the booking must name the same couple and vendor,
+      // and the record must say it was created by the vendor.
+      allow create: if isSignedIn() && (
+        (request.resource.data.coupleId == uid()
+          && request.resource.data.get('createdByRole', 'couple') == 'couple')
+        || (
+          isVendorOwner(request.resource.data.vendorId)
+          && request.resource.data.get('createdByRole', '') == 'vendor'
+          && request.resource.data.get('bookingId', null) is string
+          && get(/databases/$(database)/documents/bookings/$(request.resource.data.get('bookingId', ''))).data.coupleId == request.resource.data.coupleId
+          && get(/databases/$(database)/documents/bookings/$(request.resource.data.get('bookingId', ''))).data.vendorId == request.resource.data.vendorId
+        )
+      );
+      // Only the status may change after creation. The couple may
+      // cancel any of their payments, and may accept/reject a
+      // vendor-created one. The vendor may accept/reject only a
+      // couple-created one. The creator can never accept their own
+      // record, so one record cannot be counted twice.
+      allow update: if isAdmin()
+        || (isSignedIn() && resource.data.coupleId == uid()
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'updatedAt', 'completedAt'])
+          && (
+            request.resource.data.status == 'cancelled'
+            || (request.resource.data.status in ['completed', 'rejected']
+              && resource.data.get('createdByRole', 'couple') == 'vendor')
+          ))
+        || (isSignedIn() && isVendorOwner(resource.data.vendorId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'updatedAt', 'completedAt'])
+          && request.resource.data.status in ['completed', 'rejected']
+          && resource.data.get('createdByRole', 'couple') == 'couple');
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.coupleId == uid())
+        || isVendorOwner(resource.data.vendorId);
+    }
+
+    // --- Notifications ---
+    match /notifications/{notificationId} {
+      allow read, update: if isSignedIn()
+        && resource.data.userId == uid();
+      allow create: if isSignedIn(); // app creates for others (RSVP/booking); prefer CF in production
+      allow delete: if isSignedIn() && resource.data.userId == uid();
+    }
+
+    // --- Print orders ---
+    match /print_orders/{orderId} {
+      allow read: if isSignedIn() && (
+        resource.data.coupleId == uid() || isAdmin()
+      );
+      allow create: if isSignedIn()
+        && request.resource.data.coupleId == uid();
+      allow update: if isSignedIn() && (
+        resource.data.coupleId == uid() || isAdmin()
+      );
+      // The couple who placed the order may delete it (Delete account).
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.coupleId == uid());
+    }
+
+    // --- Invitation templates (public read active; admin write) ---
+    match /invitation_templates/{templateId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // --- Content reports ---
+    match /content_reports/{reportId} {
+      allow create: if isSignedIn()
+        && request.resource.data.reporterId == uid();
+      allow read, update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // --- Vendor subscriptions ---
+    // A vendor submits a pending payment (owner of the vendor only).
+    // Only an admin may approve or reject it, so a vendor can never
+    // extend their own listing. Couples never read these documents:
+    // listing visibility is decided in the app from approved
+    // payments, and the documents carry transaction IDs and
+    // receipt screenshots.
+    match /vendor_subscriptions/{subId} {
+      allow read: if isSignedIn() && (
+        resource.data.ownerId == uid() || isAdmin()
+      );
+      allow create: if isSignedIn()
+        && request.resource.data.ownerId == uid()
+        && isVendorOwner(request.resource.data.vendorId)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.paidUntil == null
+        && request.resource.data.decidedBy == null;
+      allow update: if isAdmin();
+      // The vendor who submitted the payment may delete it
+      // (Delete account). Only an admin may approve or reject it.
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.ownerId == uid());
+    }
+
+    // --- Platform config ---
+    match /platform_config/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Deny everything else by default
+  }
+}

@@ -1,0 +1,11 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Photos are stored in Cloudinary, not Firebase Storage
+    // (Spark plan has no Cloud Storage). Deny all Firebase Storage
+    // access so this file can never be deployed as an open upload hole.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

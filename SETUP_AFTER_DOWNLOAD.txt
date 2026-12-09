@@ -1,0 +1,28 @@
+Wedding Planner Ethiopia — setup after unzip
+============================================
+
+1) Firebase
+   - Keep YOUR existing lib/firebase_options.dart if you already configured
+     a different Firebase project. Do not overwrite with a random one.
+   - Auth + Firestore must be enabled.
+
+2) Cloudinary (photos)
+   - Create account at https://cloudinary.com
+   - Dashboard → copy Cloud name
+   - Settings → Upload → Upload presets → Add preset → Signing: Unsigned
+   - Edit lib/core/utils/image_upload_service.dart:
+       static const cloudName = 'your_cloud_name';
+       static const uploadPreset = 'your_unsigned_preset';
+
+3) Run
+   flutter pub get
+   flutter gen-l10n
+   flutter run -d edge
+
+4) Architecture
+   - Firebase Auth  = login
+   - Firestore      = data + image URLs only
+   - Cloudinary     = image files
+
+5) Optional
+   - firebase_storage is commented out in pubspec (photos use Cloudinary).
