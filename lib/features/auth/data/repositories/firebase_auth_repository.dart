@@ -224,7 +224,7 @@ class FirebaseAuthRepository implements AuthRepository {
           message: 'Google sign-in failed. No user returned.',
         );
       }
-      return _finishProviderSignIn(signedInUser);
+      return await _finishProviderSignIn(signedInUser);
     } on SignInCancelledException {
       rethrow;
     } on GoogleSignInException catch (e) {
