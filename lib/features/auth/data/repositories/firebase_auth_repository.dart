@@ -13,7 +13,7 @@ import '../../domain/repositories/auth_repository.dart';
 ///
 /// Requires Firebase Core to be initialized and Email/Password Auth enabled.
 /// Google and Phone providers must also be enabled in the Firebase
-/// Console before [signInWithGoogle] or the phone methods are used.
+/// Console before signInWithGoogle or the phone methods are used.
 ///
 /// Role persistence:
 /// The Firestore `users/{uid}` document is the source of truth for the role
@@ -23,9 +23,7 @@ import '../../domain/repositories/auth_repository.dart';
 /// A Google user's real profile photo is never overwritten with the
 /// carrier value: the carrier sync is skipped for Google accounts.
 class FirebaseAuthRepository implements AuthRepository {
-  FirebaseAuthRepository({
-    fb.FirebaseAuth? auth,
-  }) : _auth = auth;
+  FirebaseAuthRepository({fb.FirebaseAuth? auth}) : _auth = auth;
 
   final fb.FirebaseAuth? _auth;
 
@@ -49,9 +47,8 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   AppUser _mapUser(fb.User user, {UserRole? role}) {
-    final resolvedRole = role ??
-        _roleCache[user.uid] ??
-        UserRole.fromString(user.photoURL);
+    final resolvedRole =
+        role ?? _roleCache[user.uid] ?? UserRole.fromString(user.photoURL);
     return AppUser(
       uid: user.uid,
       email: user.email ?? '',
@@ -218,10 +215,8 @@ class FirebaseAuthRepository implements AuthRepository {
                 'Google sign-in did not return an account. Please try again.',
           );
         }
-        final credential =
-            fb.GoogleAuthProvider.credential(idToken: idToken);
-        final userCredential =
-            await auth.signInWithCredential(credential);
+        final credential = fb.GoogleAuthProvider.credential(idToken: idToken);
+        final userCredential = await auth.signInWithCredential(credential);
         signedInUser = userCredential.user;
       }
       if (signedInUser == null) {
@@ -278,8 +273,7 @@ class FirebaseAuthRepository implements AuthRepository {
     final auth = _requireAuth;
     try {
       if (kIsWeb) {
-        _webPhoneConfirmation =
-            await auth.signInWithPhoneNumber(phoneNumber);
+        _webPhoneConfirmation = await auth.signInWithPhoneNumber(phoneNumber);
         onCodeSent('');
         return;
       }
@@ -327,21 +321,20 @@ class FirebaseAuthRepository implements AuthRepository {
             message: 'The code expired. Please request a new code.',
           );
         }
-        final userCredential =
-            await confirmation.confirm(smsCode.trim());
+        final userCredential = await confirmation.confirm(smsCode.trim());
         final user = userCredential.user;
         if (user == null) {
           throw const AuthenticationException(
             message: 'Sign in failed. No user returned.',
           );
         }
-        return _finishProviderSignIn(user);
+        return await _finishProviderSignIn(user);
       }
       final credential = fb.PhoneAuthProvider.credential(
         verificationId: verificationId,
         smsCode: smsCode.trim(),
       );
-      return _signInWithPhoneCredential(credential);
+      return await _signInWithPhoneCredential(credential);
     } on fb.FirebaseAuthException catch (e) {
       throw AuthenticationException(
         message: _phoneErrorMessage(e),
@@ -407,8 +400,7 @@ class FirebaseAuthRepository implements AuthRepository {
     final appUser = _mapUser(user, role: role);
     if (!isNew) {
       await _persistUserProfile(appUser);
-      if (!_hasGoogleProvider(user) &&
-          user.photoURL != role.firestoreValue) {
+      if (!_hasGoogleProvider(user) && user.photoURL != role.firestoreValue) {
         try {
           await user.updatePhotoURL(role.firestoreValue);
         } catch (_) {}
@@ -434,10 +426,8 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<bool> _hasProfile(String uid) async {
     if (!FirebaseInitializer.isInitialized) return false;
     try {
-      final doc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .get();
+      final doc =
+          await FirebaseFirestore.instance.collection('users').doc(uid).get();
       return doc.exists;
     } catch (_) {
       return false;
@@ -445,9 +435,7 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   bool _hasGoogleProvider(fb.User user) {
-    return user.providerData.any(
-      (info) => info.providerId == 'google.com',
-    );
+    return user.providerData.any((info) => info.providerId == 'google.com');
   }
 
   String _phoneErrorMessage(Object e) {
@@ -665,10 +653,14 @@ class FirebaseAuthRepository implements AuthRepository {
     // 1. Records that point to the user or their vendors.
     final shared = <DocumentReference<Map<String, dynamic>>>[];
     shared.addAll(
-      await _refsFor(db.collection('bookings').where('coupleId', isEqualTo: uid)),
+      await _refsFor(
+        db.collection('bookings').where('coupleId', isEqualTo: uid),
+      ),
     );
     shared.addAll(
-      await _refsFor(db.collection('payments').where('coupleId', isEqualTo: uid)),
+      await _refsFor(
+        db.collection('payments').where('coupleId', isEqualTo: uid),
+      ),
     );
     shared.addAll(
       await _refsFor(
@@ -724,14 +716,16 @@ class FirebaseAuthRepository implements AuthRepository {
     await _deleteInBatches(_dedupe(weddingRefs));
 
     // 4. Invitations and their RSVP answers.
-    final invitationDocs = await db
-        .collection('invitations')
-        .where('ownerId', isEqualTo: uid)
-        .get();
+    final invitationDocs =
+        await db
+            .collection('invitations')
+            .where('ownerId', isEqualTo: uid)
+            .get();
     final invitationRefs = <DocumentReference<Map<String, dynamic>>>[];
     for (final invitation in invitationDocs.docs) {
-      invitationRefs
-          .addAll(await _refsFor(invitation.reference.collection('responses')));
+      invitationRefs.addAll(
+        await _refsFor(invitation.reference.collection('responses')),
+      );
       invitationRefs.add(invitation.reference);
     }
     await _deleteInBatches(_dedupe(invitationRefs));
@@ -769,8 +763,7 @@ class FirebaseAuthRepository implements AuthRepository {
     const batchSize = 400;
     final db = FirebaseFirestore.instance;
     for (var i = 0; i < refs.length; i += batchSize) {
-      final end =
-          (i + batchSize < refs.length) ? i + batchSize : refs.length;
+      final end = (i + batchSize < refs.length) ? i + batchSize : refs.length;
       final batch = db.batch();
       for (final ref in refs.sublist(i, end)) {
         batch.delete(ref);
@@ -786,10 +779,11 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<UserRole> _resolveRole(fb.User user) async {
     if (FirebaseInitializer.isInitialized) {
       try {
-        final doc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .get();
+        final doc =
+            await FirebaseFirestore.instance
+                .collection('users')
+                .doc(user.uid)
+                .get();
         final stored = doc.data()?['role'] as String?;
         if (stored != null) {
           final role = UserRole.fromString(stored);
@@ -800,8 +794,7 @@ class FirebaseAuthRepository implements AuthRepository {
         debugPrint('_resolveRole Firestore read failed: $e');
       }
     }
-    final fallback =
-        _roleCache[user.uid] ?? UserRole.fromString(user.photoURL);
+    final fallback = _roleCache[user.uid] ?? UserRole.fromString(user.photoURL);
     _roleCache[user.uid] = fallback;
     return fallback;
   }
