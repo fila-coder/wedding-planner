@@ -3,13 +3,13 @@ class AppConstants {
   AppConstants._();
 
   static const String appName = 'Wedding Planner Ethiopia';
-  static const String appNameAm = 'የሰርግ አቅጣጫ ኢትዮጵያ';
+  static const String appNameAm = 'የሰርግ እቅድ ኢትዮጵያ';
 
   /// Keep in sync with `version:` in pubspec.yaml.
   static const String appVersion = '1.0.0+20';
 
   /// Developer / publisher branding shown in the app.
-  static const String developedBy = 'Developed & Powered by Erkab Designs';
+  static const String developedBy = 'Powered by Erkab Designs';
   static const String developerEmail = 'erkabdesigns@gmail.com';
 
   /// SharedPreferences keys

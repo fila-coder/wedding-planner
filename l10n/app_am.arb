@@ -629,5 +629,7 @@
   "taskCatTransportation": "Transportation",
   "taskCatCake": "Cake",
   "taskCatMusic": "Music / DJ",
-  "agreedPriceNotSaved": "Payment saved, but the agreed price did not save. Make sure the Firestore rules are published."
+  "agreedPriceNotSaved": "Payment saved, but the agreed price did not save. Make sure the Firestore rules are published.",
+  "supportTitle": "Support chat",
+  "supportSubtitle": "ማንኛውንም ጥያቄዎን በቴሌግራም ይጠይቁ"
 }
