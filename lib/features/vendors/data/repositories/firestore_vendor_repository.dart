@@ -13,7 +13,7 @@ import '../../domain/repositories/vendor_repository.dart';
 /// Firestore: `vendors`, `vendors/{id}/services`, `vendors/{id}/packages`.
 class FirestoreVendorRepository implements VendorRepository {
   FirestoreVendorRepository({FirebaseFirestore? firestore})
-      : _firestore = firestore;
+    : _firestore = firestore;
 
   final FirebaseFirestore? _firestore;
 
@@ -40,10 +40,8 @@ class FirestoreVendorRepository implements VendorRepository {
   /// in the Console) or the rules for it are not published yet.
   Future<SubscriptionConfig> _subscriptionConfig() async {
     try {
-      final doc = await _db
-          .collection('platform_config')
-          .doc('subscription')
-          .get();
+      final doc =
+          await _db.collection('platform_config').doc('subscription').get();
       return SubscriptionConfig.fromMap(doc.data());
     } catch (_) {
       return SubscriptionConfig.defaults;
@@ -56,20 +54,22 @@ class FirestoreVendorRepository implements VendorRepository {
   /// blank just because the new rules are not published yet.
   Future<Map<String, DateTime>> _approvedValidUntil() async {
     try {
-      final snap = await _db
-          .collection('vendor_subscriptions')
-          .where(
-            'status',
-            isEqualTo: SubscriptionStatus.approved.firestoreValue,
-          )
-          .limit(200)
-          .get();
+      final snap =
+          await _db
+              .collection('vendor_subscriptions')
+              .where(
+                'status',
+                isEqualTo: SubscriptionStatus.approved.firestoreValue,
+              )
+              .limit(200)
+              .get();
       final result = <String, DateTime>{};
       for (final doc in snap.docs) {
         final data = doc.data();
-        final until = data['paidUntil'] != null
-            ? DateTime.tryParse(data['paidUntil'].toString())
-            : null;
+        final until =
+            data['paidUntil'] != null
+                ? DateTime.tryParse(data['paidUntil'].toString())
+                : null;
         final vendorId = data['vendorId'] as String?;
         if (until == null || vendorId == null) continue;
         final existing = result[vendorId];
@@ -95,18 +95,19 @@ class FirestoreVendorRepository implements VendorRepository {
     final config = await _subscriptionConfig();
     final approved = await _approvedValidUntil();
     final now = DateTime.now().toUtc();
-    final annotated = vendors
-        .map(
-          (v) => v.copyWith(
-            subscriptionValidUntil: approved[v.id],
-            isListed: config.isListed(
-              createdAt: v.createdAt,
-              validUntil: approved[v.id],
-              now: now,
-            ),
-          ),
-        )
-        .toList();
+    final annotated =
+        vendors
+            .map(
+              (v) => v.copyWith(
+                subscriptionValidUntil: approved[v.id],
+                isListed: config.isListed(
+                  createdAt: v.createdAt,
+                  validUntil: approved[v.id],
+                  now: now,
+                ),
+              ),
+            )
+            .toList();
     if (!filterUnlisted) return annotated;
     return annotated.where((v) => v.isListed).toList();
   }
@@ -144,17 +145,18 @@ class FirestoreVendorRepository implements VendorRepository {
 
       final q = filters.searchQuery?.trim().toLowerCase();
       if (q != null && q.isNotEmpty) {
-        vendors = vendors
-            .where(
-              (v) =>
-                  v.businessName.toLowerCase().contains(q) ||
-                  (v.description?.toLowerCase().contains(q) ?? false) ||
-                  v.city.toLowerCase().contains(q),
-            )
-            .toList();
+        vendors =
+            vendors
+                .where(
+                  (v) =>
+                      v.businessName.toLowerCase().contains(q) ||
+                      (v.description?.toLowerCase().contains(q) ?? false) ||
+                      v.city.toLowerCase().contains(q),
+                )
+                .toList();
       }
       vendors.sort((a, b) => a.businessName.compareTo(b.businessName));
-      return _withListing(
+      return await _withListing(
         vendors,
         filterUnlisted: !filters.includeUnlisted,
       );
@@ -204,10 +206,11 @@ class FirestoreVendorRepository implements VendorRepository {
   Future<List<VendorService>> getServices(String vendorId) async {
     try {
       final snap = await _services(vendorId).get();
-      final list = snap.docs
-          .map((d) => VendorService.fromMap(d.id, d.data()))
-          .where((s) => s.isActive)
-          .toList();
+      final list =
+          snap.docs
+              .map((d) => VendorService.fromMap(d.id, d.data()))
+              .where((s) => s.isActive)
+              .toList();
       list.sort((a, b) => a.name.compareTo(b.name));
       return list;
     } on AppException {
@@ -231,10 +234,11 @@ class FirestoreVendorRepository implements VendorRepository {
   Future<List<VendorPackage>> getPackages(String vendorId) async {
     try {
       final snap = await _packages(vendorId).get();
-      final list = snap.docs
-          .map((d) => VendorPackage.fromMap(d.id, d.data()))
-          .where((p) => p.isActive)
-          .toList();
+      final list =
+          snap.docs
+              .map((d) => VendorPackage.fromMap(d.id, d.data()))
+              .where((p) => p.isActive)
+              .toList();
       list.sort((a, b) => a.priceEtb.compareTo(b.priceEtb));
       return list;
     } on AppException {
@@ -258,10 +262,7 @@ class FirestoreVendorRepository implements VendorRepository {
   Future<VendorService> addService(VendorService service) async {
     try {
       final now = DateTime.now().toUtc();
-      final data = {
-        ...service.toMap(),
-        'createdAt': now.toIso8601String(),
-      };
+      final data = {...service.toMap(), 'createdAt': now.toIso8601String()};
       final ref = await _services(service.vendorId).add(data);
       return VendorService.fromMap(ref.id, data);
     } on AppException {
@@ -306,10 +307,7 @@ class FirestoreVendorRepository implements VendorRepository {
   Future<VendorPackage> addPackage(VendorPackage package) async {
     try {
       final now = DateTime.now().toUtc();
-      final data = {
-        ...package.toMap(),
-        'createdAt': now.toIso8601String(),
-      };
+      final data = {...package.toMap(), 'createdAt': now.toIso8601String()};
       final ref = await _packages(package.vendorId).add(data);
       return VendorPackage.fromMap(ref.id, data);
     } on AppException {
@@ -354,10 +352,7 @@ class FirestoreVendorRepository implements VendorRepository {
   Future<Vendor> createVendor(Vendor vendor) async {
     try {
       final now = DateTime.now().toUtc();
-      final data = {
-        ...vendor.toMap(),
-        'createdAt': now.toIso8601String(),
-      };
+      final data = {...vendor.toMap(), 'createdAt': now.toIso8601String()};
       final ref = await _db.collection(_collection).add(data);
       return Vendor.fromMap(ref.id, data);
     } on AppException {
@@ -376,7 +371,6 @@ class FirestoreVendorRepository implements VendorRepository {
       );
     }
   }
-
 
   @override
   Future<void> updateVendor(Vendor vendor) async {
@@ -432,17 +426,18 @@ class FirestoreVendorRepository implements VendorRepository {
   @override
   Future<List<Vendor>> getVendorsByOwner(String ownerId) async {
     try {
-      final snap = await _db
-          .collection(_collection)
-          .where('ownerId', isEqualTo: ownerId)
-          .limit(20)
-          .get();
+      final snap =
+          await _db
+              .collection(_collection)
+              .where('ownerId', isEqualTo: ownerId)
+              .limit(20)
+              .get();
       final list =
           snap.docs.map((d) => Vendor.fromMap(d.id, d.data())).toList();
       list.sort((a, b) => a.businessName.compareTo(b.businessName));
       // Owners always see their own profiles, listed or not, so they
       // can pay and get listed again.
-      return _withListing(list, filterUnlisted: false);
+      return await _withListing(list, filterUnlisted: false);
     } on AppException {
       rethrow;
     } on FirebaseException catch (e) {

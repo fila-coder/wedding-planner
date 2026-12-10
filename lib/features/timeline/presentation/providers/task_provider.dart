@@ -36,7 +36,7 @@ final weddingTasksProvider = FutureProvider<List<WeddingTask>>((ref) async {
       wedding.id,
       tasks,
     );
-    if (checked) return repo.getTasks(wedding.id);
+    if (checked) return await repo.getTasks(wedding.id);
   } catch (_) {
     // Keep the loaded tasks.
   }
