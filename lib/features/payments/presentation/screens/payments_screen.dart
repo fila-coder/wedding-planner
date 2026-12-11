@@ -8,6 +8,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
+import '../../../bookings/domain/models/agreement_status.dart';
 import '../../../bookings/domain/models/booking.dart';
 import '../../../bookings/presentation/providers/booking_provider.dart';
 import '../../../../core/utils/image_upload_service.dart';
@@ -526,7 +527,9 @@ Future<void> _showCreatePaymentSheet(
                   const SizedBox(height: 12),
                   if (selectedVendor != null &&
                       allBookings.any(
-                        (b) => b.vendorId == selectedVendor!.id,
+                        (b) =>
+                            b.vendorId == selectedVendor!.id &&
+                            b.agreementStatus == AgreementStatus.agreed,
                       )) ...[
                     DropdownButtonFormField<Booking>(
                       value: selectedBooking,
@@ -536,7 +539,12 @@ Future<void> _showCreatePaymentSheet(
                       ),
                       items:
                           allBookings
-                              .where((b) => b.vendorId == selectedVendor!.id)
+                              .where(
+                                (b) =>
+                                    b.vendorId == selectedVendor!.id &&
+                                    b.agreementStatus ==
+                                        AgreementStatus.agreed,
+                              )
                               .map(
                                 (b) => DropdownMenuItem(
                                   value: b,
@@ -790,6 +798,12 @@ Future<void> _showVendorRecordPaymentSheet(
   try {
     bookings = await ref.read(vendorBookingsProvider.future);
   } catch (_) {}
+
+  // A booking the couple marked "not agreed" never takes a payment.
+  bookings =
+      bookings
+          .where((b) => b.agreementStatus != AgreementStatus.notAgreed)
+          .toList();
 
   if (!context.mounted) return;
 

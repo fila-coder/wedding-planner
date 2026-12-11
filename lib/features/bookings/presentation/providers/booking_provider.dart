@@ -9,6 +9,7 @@ import '../../../wedding/presentation/providers/wedding_provider.dart';
 import '../../data/repositories/firestore_booking_repository.dart';
 import '../../../notifications/domain/models/notification_type.dart';
 import '../../../notifications/presentation/providers/notification_provider.dart';
+import '../../domain/models/agreement_status.dart';
 import '../../domain/models/booking.dart';
 import '../../domain/models/booking_status.dart';
 import '../../domain/repositories/booking_repository.dart';
@@ -192,6 +193,35 @@ class BookingController extends Notifier<BookingActionState> {
         }
       } catch (_) {}
 
+      state = state.copyWith(status: BookingActionStatus.success);
+      ref.invalidate(coupleBookingsProvider);
+      ref.invalidate(vendorBookingsProvider);
+      return true;
+    } catch (e) {
+      state = state.copyWith(
+        status: BookingActionStatus.error,
+        errorMessage: e.toString(),
+      );
+      return false;
+    }
+  }
+
+  /// Saves the couple's agreed / not-agreed choice after the visit.
+  /// No notification is sent to the vendor. Both booking lists are
+  /// refreshed so the choice shows on the couple and vendor cards.
+  Future<bool> setAgreementStatus({
+    required String bookingId,
+    required AgreementStatus agreementStatus,
+  }) async {
+    state = state.copyWith(
+      status: BookingActionStatus.loading,
+      clearError: true,
+    );
+    try {
+      await _repo.updateAgreementStatus(
+        bookingId: bookingId,
+        agreementStatus: agreementStatus,
+      );
       state = state.copyWith(status: BookingActionStatus.success);
       ref.invalidate(coupleBookingsProvider);
       ref.invalidate(vendorBookingsProvider);

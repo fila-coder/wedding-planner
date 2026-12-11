@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/utils/firebase_initializer.dart';
+import '../../domain/models/agreement_status.dart';
 import '../../domain/models/booking.dart';
 import '../../domain/models/booking_status.dart';
 import '../../domain/repositories/booking_repository.dart';
@@ -169,6 +170,33 @@ class FirestoreBookingRepository implements BookingRepository {
       debugPrint('updateAgreedPrice error: $e\n$stack');
       throw UnknownException(
         message: 'Unexpected error updating agreed price.',
+        originalError: e,
+      );
+    }
+  }
+
+  @override
+  Future<void> updateAgreementStatus({
+    required String bookingId,
+    required AgreementStatus agreementStatus,
+  }) async {
+    try {
+      await _db.collection(_collection).doc(bookingId).update(<String, dynamic>{
+        'agreementStatus': agreementStatus.firestoreValue,
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+      });
+    } on AppException {
+      rethrow;
+    } on FirebaseException catch (e) {
+      throw AppFirebaseException(
+        message: e.message ?? 'Failed to update agreement',
+        code: e.code,
+        originalError: e,
+      );
+    } catch (e, stack) {
+      debugPrint('updateAgreementStatus error: $e\n$stack');
+      throw UnknownException(
+        message: 'Unexpected error updating agreement.',
         originalError: e,
       );
     }

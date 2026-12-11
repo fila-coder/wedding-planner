@@ -173,13 +173,15 @@ service cloud.firestore {
     }
 
     // --- Bookings ---
-    // Couples may only cancel their own booking (status only) or set
+    // Couples may only cancel their own booking (status only), set
     // the agreed price (agreedPriceEtb only, set when a payment is
-    // recorded after talking). The vendor who owns the vendor
-    // profile may accept/reject/complete it, add a vendor message
-    // (field is `vendorMessage`, not `vendorNote`), and set the
-    // agreed price. Anyone else changing a status was previously
-    // possible through the old diff-only clause; that hole is closed.
+    // recorded after talking), or set their agreed / not-agreed
+    // choice after the visit (agreementStatus only). The vendor who
+    // owns the vendor profile may accept/reject/complete it, add a
+    // vendor message (field is `vendorMessage`, not `vendorNote`),
+    // and set the agreed price. Anyone else changing a status was
+    // previously possible through the old diff-only clause; that
+    // hole is closed.
     match /bookings/{bookingId} {
       allow read: if isSignedIn() && (
         resource.data.coupleId == uid()
@@ -196,6 +198,11 @@ service cloud.firestore {
         || (isSignedIn() && resource.data.coupleId == uid()
           && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['agreedPriceEtb', 'updatedAt']))
+        || (isSignedIn() && resource.data.coupleId == uid()
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['agreementStatus', 'updatedAt'])
+          && request.resource.data.agreementStatus in
+              ['undecided', 'agreed', 'notAgreed'])
         || (isVendorOwner(resource.data.vendorId)
           && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly([

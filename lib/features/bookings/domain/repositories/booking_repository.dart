@@ -1,3 +1,4 @@
+import '../models/agreement_status.dart';
 import '../models/booking.dart';
 import '../models/booking_status.dart';
 
@@ -21,5 +22,12 @@ abstract class BookingRepository {
     required String bookingId,
     required BookingStatus status,
     String? vendorMessage,
+  });
+
+  /// Sets the couple's agreed / not-agreed choice after the visit.
+  /// Only the agreement choice (plus the timestamp) may change.
+  Future<void> updateAgreementStatus({
+    required String bookingId,
+    required AgreementStatus agreementStatus,
   });
 }

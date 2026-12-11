@@ -166,6 +166,12 @@ class AppLocalizationsAm extends AppLocalizations {
   String get privacyPolicyTitle => 'Privacy Policy';
 
   @override
+  String get supportTitle => 'Support chat';
+
+  @override
+  String get supportSubtitle => 'Ask anything on Telegram';
+
+  @override
   String get privacyLastUpdated => 'Last updated: 8 December 2026';
 
   @override
@@ -1650,6 +1656,29 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get bookingAgreedPrice => 'Agreed price (ETB)';
+
+  @override
+  String get bookingAgreed => 'Agreed';
+
+  @override
+  String get bookingNotAgreed => 'Not agreed';
+
+  @override
+  String get bookingAgreementHint =>
+      'Did you agree with the vendor after your visit?';
+
+  @override
+  String get bookingPayNowTitle => 'Pay now or later?';
+
+  @override
+  String get bookingPayNowBody =>
+      'Do you want to record the payment now, or later?';
+
+  @override
+  String get bookingPayNow => 'Pay now';
+
+  @override
+  String get bookingPayLater => 'Later';
 
   @override
   String get taskCatVideography => 'Videography';

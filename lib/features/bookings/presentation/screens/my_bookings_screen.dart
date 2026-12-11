@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../domain/models/agreement_status.dart';
 import '../../domain/models/booking.dart';
 import '../../domain/models/booking_status.dart';
 import '../providers/booking_provider.dart';
@@ -23,6 +24,8 @@ class MyBookingsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final async = ref.watch(coupleBookingsProvider);
+    final couplePayments =
+        ref.watch(couplePaymentsProvider).valueOrNull ?? const [];
     final action = ref.watch(bookingControllerProvider);
     final currency = NumberFormat.currency(
       locale: 'en_ET',
@@ -88,6 +91,29 @@ class MyBookingsScreen extends ConsumerWidget {
                 currency: currency,
                 showVendorActions: false,
                 isLoading: action.isLoading,
+                showAgreementActions: true,
+                hasPayment: couplePayments.any((p) => p.bookingId == b.id),
+                onSetAgreement: (agreement) async {
+                  final ok = await ref
+                      .read(bookingControllerProvider.notifier)
+                      .setAgreementStatus(
+                        bookingId: b.id,
+                        agreementStatus: agreement,
+                      );
+                  if (!context.mounted) return;
+                  if (!ok) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.errorGeneric)),
+                    );
+                    return;
+                  }
+                  if (agreement == AgreementStatus.agreed) {
+                    final payNow = await _showPayNowDialog(context, l10n);
+                    if (payNow == true && context.mounted) {
+                      context.pushNamed('payments');
+                    }
+                  }
+                },
                 onCancel:
                     b.status == BookingStatus.pending
                         ? () => ref
@@ -174,7 +200,8 @@ class VendorBookingsScreen extends ConsumerWidget {
                 paymentSummary: paymentSummary,
                 onAddPayment:
                     (b.status == BookingStatus.accepted ||
-                            b.status == BookingStatus.completed)
+                                b.status == BookingStatus.completed) &&
+                            b.agreementStatus != AgreementStatus.notAgreed
                         ? () => _showRecordPaymentSheet(
                           context,
                           ref,
@@ -217,6 +244,9 @@ class _BookingCard extends StatelessWidget {
     required this.currency,
     required this.showVendorActions,
     required this.isLoading,
+    this.showAgreementActions = false,
+    this.hasPayment = false,
+    this.onSetAgreement,
     this.onCancel,
     this.onAccept,
     this.onReject,
@@ -229,6 +259,13 @@ class _BookingCard extends StatelessWidget {
   final NumberFormat currency;
   final bool showVendorActions;
   final bool isLoading;
+
+  /// Couple-side agreed / not-agreed buttons. Never shown to vendors.
+  final bool showAgreementActions;
+
+  /// A recorded payment already proves agreement, so the buttons hide.
+  final bool hasPayment;
+  final void Function(AgreementStatus agreement)? onSetAgreement;
   final VoidCallback? onCancel;
   final VoidCallback? onAccept;
   final VoidCallback? onReject;
@@ -256,6 +293,14 @@ class _BookingCard extends StatelessWidget {
     final offer = booking.packageName ?? booking.serviceName ?? '—';
     final dateStr = DateFormat.yMMMd().format(booking.requestedDate);
     final timeStr = booking.requestedTime;
+    final showAgreementChip =
+        booking.agreementStatus != AgreementStatus.undecided &&
+        (booking.status == BookingStatus.accepted ||
+            booking.status == BookingStatus.completed);
+    final showAgreementRow =
+        showAgreementActions &&
+        booking.status == BookingStatus.accepted &&
+        !hasPayment;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -287,6 +332,17 @@ class _BookingCard extends StatelessWidget {
                   label: Text(_statusLabel(booking.status)),
                   visualDensity: VisualDensity.compact,
                 ),
+                if (showAgreementChip) ...[
+                  const SizedBox(width: 6),
+                  Chip(
+                    label: Text(
+                      booking.agreementStatus == AgreementStatus.agreed
+                          ? l10n.bookingAgreed
+                          : l10n.bookingNotAgreed,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 4),
@@ -311,6 +367,53 @@ class _BookingCard extends StatelessWidget {
             if (paymentSummary != null) Text(paymentSummary!),
             if (booking.notes != null && booking.notes!.isNotEmpty)
               Text('${l10n.bookingNotes}: ${booking.notes}'),
+            if (showAgreementRow) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.bookingAgreementHint,
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child:
+                        booking.agreementStatus == AgreementStatus.agreed
+                            ? FilledButton(
+                              onPressed: null,
+                              child: Text(l10n.bookingAgreed),
+                            )
+                            : OutlinedButton(
+                              onPressed:
+                                  isLoading
+                                      ? null
+                                      : () => onSetAgreement?.call(
+                                        AgreementStatus.agreed,
+                                      ),
+                              child: Text(l10n.bookingAgreed),
+                            ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child:
+                        booking.agreementStatus == AgreementStatus.notAgreed
+                            ? FilledButton(
+                              onPressed: null,
+                              child: Text(l10n.bookingNotAgreed),
+                            )
+                            : OutlinedButton(
+                              onPressed:
+                                  isLoading
+                                      ? null
+                                      : () => onSetAgreement?.call(
+                                        AgreementStatus.notAgreed,
+                                      ),
+                              child: Text(l10n.bookingNotAgreed),
+                            ),
+                  ),
+                ],
+              ),
+            ],
             if (onCancel != null ||
                 onAccept != null ||
                 onReject != null ||
@@ -347,6 +450,32 @@ class _BookingCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// After the couple taps Agreed: pay now (opens Payments) or later
+/// (stays on My Bookings with the booking marked agreed).
+Future<bool?> _showPayNowDialog(
+  BuildContext context,
+  AppLocalizations l10n,
+) {
+  return showDialog<bool>(
+    context: context,
+    builder:
+        (ctx) => AlertDialog(
+          title: Text(l10n.bookingPayNowTitle),
+          content: Text(l10n.bookingPayNowBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.bookingPayLater),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.bookingPayNow),
+            ),
+          ],
+        ),
+  );
 }
 
 /// Sheet for a vendor to record money already received from the

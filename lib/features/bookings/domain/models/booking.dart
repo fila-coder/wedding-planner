@@ -1,3 +1,4 @@
+import 'agreement_status.dart';
 import 'booking_status.dart';
 
 /// A booking request from a couple to a vendor.
@@ -10,6 +11,7 @@ class Booking {
     required this.vendorName,
     this.coupleName,
     required this.status,
+    this.agreementStatus = AgreementStatus.undecided,
     required this.requestedDate,
     this.requestedTime,
     this.serviceId,
@@ -34,6 +36,10 @@ class Booking {
   /// (and payment records) apart. Null on bookings made before this.
   final String? coupleName;
   final BookingStatus status;
+
+  /// Whether the couple agreed with the vendor after the visit/talk.
+  /// Undecided on bookings made before this choice existed.
+  final AgreementStatus agreementStatus;
   final DateTime requestedDate;
   final String? requestedTime;
   final String? serviceId;
@@ -66,6 +72,7 @@ class Booking {
     'vendorName': vendorName,
     'coupleName': coupleName,
     'status': status.firestoreValue,
+    'agreementStatus': agreementStatus.firestoreValue,
     'requestedDate': requestedDate.toIso8601String(),
     'requestedTime': requestedTime,
     'serviceId': serviceId,
@@ -89,6 +96,9 @@ class Booking {
       vendorName: map['vendorName'] as String? ?? '',
       coupleName: map['coupleName'] as String?,
       status: BookingStatus.fromString(map['status'] as String?),
+      agreementStatus: AgreementStatus.fromString(
+        map['agreementStatus'] as String?,
+      ),
       requestedDate:
           map['requestedDate'] != null
               ? DateTime.tryParse(map['requestedDate'] as String) ??
@@ -116,6 +126,7 @@ class Booking {
 
   Booking copyWith({
     BookingStatus? status,
+    AgreementStatus? agreementStatus,
     String? vendorMessage,
     double? agreedPriceEtb,
     DateTime? updatedAt,
@@ -128,6 +139,7 @@ class Booking {
       vendorName: vendorName,
       coupleName: coupleName ?? this.coupleName,
       status: status ?? this.status,
+      agreementStatus: agreementStatus ?? this.agreementStatus,
       requestedDate: requestedDate,
       requestedTime: requestedTime,
       serviceId: serviceId,

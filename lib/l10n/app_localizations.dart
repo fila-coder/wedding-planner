@@ -78,7 +78,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,7 +87,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -394,6 +397,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Privacy Policy'**
   String get privacyPolicyTitle;
+
+  /// No description provided for @supportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Support chat'**
+  String get supportTitle;
+
+  /// No description provided for @supportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask anything on Telegram'**
+  String get supportSubtitle;
 
   /// No description provided for @privacyLastUpdated.
   ///
@@ -3274,6 +3289,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Agreed price (ETB)'**
   String get bookingAgreedPrice;
+
+  /// No description provided for @bookingAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed'**
+  String get bookingAgreed;
+
+  /// No description provided for @bookingNotAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not agreed'**
+  String get bookingNotAgreed;
+
+  /// No description provided for @bookingAgreementHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you agree with the vendor after your visit?'**
+  String get bookingAgreementHint;
+
+  /// No description provided for @bookingPayNowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay now or later?'**
+  String get bookingPayNowTitle;
+
+  /// No description provided for @bookingPayNowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you want to record the payment now, or later?'**
+  String get bookingPayNowBody;
+
+  /// No description provided for @bookingPayNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay now'**
+  String get bookingPayNow;
+
+  /// No description provided for @bookingPayLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get bookingPayLater;
 
   /// No description provided for @taskCatVideography.
   ///
