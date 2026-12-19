@@ -21,14 +21,18 @@ final invitationRepositoryProvider = Provider<InvitationRepository>((ref) {
   return FirestoreInvitationRepository();
 });
 
-final weddingInvitationsProvider = FutureProvider<List<Invitation>>((ref) async {
+final weddingInvitationsProvider = FutureProvider<List<Invitation>>((
+  ref,
+) async {
   final wedding = await ref.watch(currentWeddingProvider.future);
   if (wedding == null) return const [];
   return ref.watch(invitationRepositoryProvider).getInvitations(wedding.id);
 });
 
-final invitationByCodeProvider =
-    FutureProvider.family<Invitation?, String>((ref, code) async {
+final invitationByCodeProvider = FutureProvider.family<Invitation?, String>((
+  ref,
+  code,
+) async {
   if (code.trim().isEmpty) return null;
   return ref.watch(invitationRepositoryProvider).getByCode(code);
 });
@@ -36,12 +40,13 @@ final invitationByCodeProvider =
 /// Every saved answer for one general invitation, oldest first.
 final invitationResponsesProvider =
     FutureProvider.family<List<RsvpResponse>, String>((ref, invitationId) {
-  return ref.watch(invitationRepositoryProvider).getResponses(invitationId);
-});
+      return ref.watch(invitationRepositoryProvider).getResponses(invitationId);
+    });
 
 /// Every saved answer to any general invitation of the current wedding.
-final weddingRsvpResponsesProvider =
-    FutureProvider<List<RsvpResponse>>((ref) async {
+final weddingRsvpResponsesProvider = FutureProvider<List<RsvpResponse>>((
+  ref,
+) async {
   final invites = await ref.watch(weddingInvitationsProvider.future);
   final all = <RsvpResponse>[];
   for (final inv in invites) {
@@ -52,8 +57,10 @@ final weddingRsvpResponsesProvider =
       await ref.watch(invitationRepositoryProvider).getResponses(inv.id),
     );
   }
-  all.sort((a, b) => (b.createdAt ?? DateTime(0))
-      .compareTo(a.createdAt ?? DateTime(0)));
+  all.sort(
+    (a, b) =>
+        (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)),
+  );
   return all;
 });
 
@@ -136,7 +143,11 @@ class InvitationController extends Notifier<InvitationActionState> {
 
   InvitationRepository get _repo => ref.read(invitationRepositoryProvider);
 
-  Future<Invitation?> createForGuest(Guest guest, {String? message, String? photoUrl}) async {
+  Future<Invitation?> createForGuest(
+    Guest guest, {
+    String? message,
+    String? photoUrl,
+  }) async {
     state = state.copyWith(
       status: InvitationActionStatus.loading,
       clearError: true,
@@ -272,7 +283,8 @@ class InvitationController extends Notifier<InvitationActionState> {
       // only catches the name that answered last — the document-ID
       // dedup in the repositories catches every repeat, whatever
       // order the answers arrived in.
-      final wasDuplicate = invitation.guestName == null &&
+      final wasDuplicate =
+          invitation.guestName == null &&
           responderName != null &&
           responderName.trim().isNotEmpty &&
           invitation.status == InvitationStatus.responded &&
@@ -286,16 +298,16 @@ class InvitationController extends Notifier<InvitationActionState> {
       // logged and skipped instead of failing the whole submission.
       if (invitation.guestId != null && invitation.guestId!.isNotEmpty) {
         try {
-          final guests =
-              await ref.read(guestRepositoryProvider).getGuests(invitation.weddingId);
+          final guests = await ref
+              .read(guestRepositoryProvider)
+              .getGuests(invitation.weddingId);
           final match = guests.where((g) => g.id == invitation.guestId);
           if (match.isNotEmpty) {
             final guest = match.first;
-            await ref.read(guestRepositoryProvider).updateGuest(
-                  guest.copyWith(
-                    rsvpStatus: rsvpStatus,
-                    plusOnes: plusOnes,
-                  ),
+            await ref
+                .read(guestRepositoryProvider)
+                .updateGuest(
+                  guest.copyWith(rsvpStatus: rsvpStatus, plusOnes: plusOnes),
                 );
             ref.invalidate(weddingGuestsProvider);
           }
@@ -328,7 +340,9 @@ class InvitationController extends Notifier<InvitationActionState> {
         // denied (rules not published yet), the answer above is
         // already saved; log and continue.
         try {
-          await ref.read(guestRepositoryProvider).upsertGeneralGuest(
+          await ref
+              .read(guestRepositoryProvider)
+              .upsertGeneralGuest(
                 generalGuestForResponse(
                   weddingId: invitation.weddingId,
                   responderName: responderName.trim(),
@@ -352,18 +366,20 @@ class InvitationController extends Notifier<InvitationActionState> {
 
       // Notify wedding owner (couple) if we can resolve wedding.ownerId.
       try {
-        final wedding =
-            await ref.read(currentWeddingProvider.future);
+        final wedding = await ref.read(currentWeddingProvider.future);
         // Prefer wedding from invitation weddingId via provider is current user's only.
         // Notify current wedding owner only when signed in as owner — for public RSVP
         // we still try if wedding is loaded.
         if (wedding != null && wedding.id == invitation.weddingId) {
-          await ref.read(notificationControllerProvider.notifier).notifyUser(
+          await ref
+              .read(notificationControllerProvider.notifier)
+              .notifyUser(
                 userId: wedding.ownerId,
                 type: NotificationType.rsvpUpdate,
                 title: invitation.guestName ?? responderName ?? 'Guest',
                 body: 'RSVP: ${rsvpStatus.firestoreValue}',
                 relatedId: invitation.id,
+                pushRoute: '/rsvp-dashboard',
               );
         }
       } catch (_) {}
@@ -388,9 +404,8 @@ class InvitationController extends Notifier<InvitationActionState> {
 
 final invitationControllerProvider =
     NotifierProvider<InvitationController, InvitationActionState>(
-  InvitationController.new,
-);
-
+      InvitationController.new,
+    );
 
 class RsvpSummary {
   const RsvpSummary({

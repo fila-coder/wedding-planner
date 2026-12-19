@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/utils/push_sender.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../timeline/domain/models/task_status.dart';
 import '../../../timeline/presentation/providers/task_provider.dart';
@@ -12,7 +13,9 @@ final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
   return FirestoreNotificationRepository();
 });
 
-final notificationsProvider = FutureProvider<List<AppNotification>>((ref) async {
+final notificationsProvider = FutureProvider<List<AppNotification>>((
+  ref,
+) async {
   final user = ref.watch(currentUserProvider);
   if (user == null) return const [];
   return ref.watch(notificationRepositoryProvider).getNotifications(user.uid);
@@ -25,34 +28,35 @@ final unreadNotificationCountProvider = FutureProvider<int>((ref) async {
 });
 
 /// Client-side task deadline hints (not persisted) for the next 7 days.
-final upcomingTaskDeadlineHintsProvider =
-    FutureProvider<List<AppNotification>>((ref) async {
-  final user = ref.watch(currentUserProvider);
-  if (user == null) return const [];
-  final tasks = await ref.watch(weddingTasksProvider.future);
-  final now = DateTime.now();
-  final end = now.add(const Duration(days: 7));
-  final hints = <AppNotification>[];
-  for (final t in tasks) {
-    if (t.status == TaskStatus.done) continue;
-    if (t.dueDate == null) continue;
-    if (t.dueDate!.isBefore(now.subtract(const Duration(days: 1)))) continue;
-    if (t.dueDate!.isAfter(end)) continue;
-    hints.add(
-      AppNotification(
-        id: 'hint_${t.id}',
-        userId: user.uid,
-        type: NotificationType.taskDeadline,
-        title: t.title,
-        body: 'Due ${t.dueDate!.toIso8601String().substring(0, 10)}',
-        isRead: true,
-        relatedId: t.id,
-        createdAt: t.dueDate,
-      ),
-    );
-  }
-  return hints;
-});
+final upcomingTaskDeadlineHintsProvider = FutureProvider<List<AppNotification>>(
+  (ref) async {
+    final user = ref.watch(currentUserProvider);
+    if (user == null) return const [];
+    final tasks = await ref.watch(weddingTasksProvider.future);
+    final now = DateTime.now();
+    final end = now.add(const Duration(days: 7));
+    final hints = <AppNotification>[];
+    for (final t in tasks) {
+      if (t.status == TaskStatus.done) continue;
+      if (t.dueDate == null) continue;
+      if (t.dueDate!.isBefore(now.subtract(const Duration(days: 1)))) continue;
+      if (t.dueDate!.isAfter(end)) continue;
+      hints.add(
+        AppNotification(
+          id: 'hint_${t.id}',
+          userId: user.uid,
+          type: NotificationType.taskDeadline,
+          title: t.title,
+          body: 'Due ${t.dueDate!.toIso8601String().substring(0, 10)}',
+          isRead: true,
+          relatedId: t.id,
+          createdAt: t.dueDate,
+        ),
+      );
+    }
+    return hints;
+  },
+);
 
 enum NotificationActionStatus { idle, loading, success, error }
 
@@ -85,12 +89,17 @@ class NotificationController extends Notifier<NotificationActionState> {
 
   NotificationRepository get _repo => ref.read(notificationRepositoryProvider);
 
+  /// Saves the in-app notification and, when the recipient is
+  /// someone else, also pushes it to their phone notification bar.
+  /// [pushRoute] is where tapping the push lands (for example
+  /// '/payments'). Push failure never blocks the calling flow.
   Future<void> notifyUser({
     required String userId,
     required NotificationType type,
     required String title,
     required String body,
     String? relatedId,
+    String? pushRoute,
   }) async {
     try {
       await _repo.createNotification(
@@ -105,6 +114,18 @@ class NotificationController extends Notifier<NotificationActionState> {
       );
       ref.invalidate(notificationsProvider);
       ref.invalidate(unreadNotificationCountProvider);
+      final me = ref.read(currentUserProvider)?.uid;
+      if (me != null && me != userId) {
+        // Fire and forget: the in-app record above is the real one.
+        PushSender.send(
+          userId: userId,
+          type: type.firestoreValue,
+          title: title,
+          body: body,
+          relatedId: relatedId,
+          route: pushRoute,
+        );
+      }
     } catch (e) {
       // Non-fatal for the calling flow
       state = state.copyWith(
@@ -145,5 +166,5 @@ class NotificationController extends Notifier<NotificationActionState> {
 
 final notificationControllerProvider =
     NotifierProvider<NotificationController, NotificationActionState>(
-  NotificationController.new,
-);
+      NotificationController.new,
+    );

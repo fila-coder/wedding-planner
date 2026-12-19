@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/utils/push_notification_service.dart';
 import '../../data/repositories/firebase_auth_repository.dart';
 import '../../domain/models/app_user.dart';
 import '../../domain/models/user_role.dart';
@@ -69,13 +70,12 @@ class AuthController extends Notifier<AuthActionState> {
     required String email,
     required String password,
   }) async {
-    state = state.copyWith(
-      status: AuthActionStatus.loading,
-      clearError: true,
-    );
+    state = state.copyWith(status: AuthActionStatus.loading, clearError: true);
     try {
-      final user =
-          await _repo.signInWithEmail(email: email, password: password);
+      final user = await _repo.signInWithEmail(
+        email: email,
+        password: password,
+      );
       state = state.copyWith(status: AuthActionStatus.success);
       return user;
     } catch (e) {
@@ -93,10 +93,7 @@ class AuthController extends Notifier<AuthActionState> {
     required String displayName,
     required UserRole role,
   }) async {
-    state = state.copyWith(
-      status: AuthActionStatus.loading,
-      clearError: true,
-    );
+    state = state.copyWith(status: AuthActionStatus.loading, clearError: true);
     try {
       await _repo.registerWithEmail(
         email: email,
@@ -118,19 +115,13 @@ class AuthController extends Notifier<AuthActionState> {
   /// Google sign-in. Returns null when the user dismisses the
   /// Google flow (not an error) or when sign-in fails.
   Future<ProviderSignInResult?> signInWithGoogle() async {
-    state = state.copyWith(
-      status: AuthActionStatus.loading,
-      clearError: true,
-    );
+    state = state.copyWith(status: AuthActionStatus.loading, clearError: true);
     try {
       final result = await _repo.signInWithGoogle();
       state = state.copyWith(status: AuthActionStatus.success);
       return result;
     } on SignInCancelledException {
-      state = state.copyWith(
-        status: AuthActionStatus.idle,
-        clearError: true,
-      );
+      state = state.copyWith(status: AuthActionStatus.idle, clearError: true);
       return null;
     } catch (e) {
       state = state.copyWith(
@@ -152,10 +143,7 @@ class AuthController extends Notifier<AuthActionState> {
     required String phoneNumber,
     required void Function(ProviderSignInResult result) onAutoVerified,
   }) async {
-    state = state.copyWith(
-      status: AuthActionStatus.loading,
-      clearError: true,
-    );
+    state = state.copyWith(status: AuthActionStatus.loading, clearError: true);
     final completer = Completer<String?>();
     var settled = false;
     void settle(String? verificationId, {String? error}) {
@@ -192,10 +180,7 @@ class AuthController extends Notifier<AuthActionState> {
     required String verificationId,
     required String smsCode,
   }) async {
-    state = state.copyWith(
-      status: AuthActionStatus.loading,
-      clearError: true,
-    );
+    state = state.copyWith(status: AuthActionStatus.loading, clearError: true);
     try {
       final result = await _repo.signInWithSmsCode(
         verificationId: verificationId,
@@ -218,10 +203,7 @@ class AuthController extends Notifier<AuthActionState> {
     required UserRole role,
     String? displayName,
   }) async {
-    state = state.copyWith(
-      status: AuthActionStatus.loading,
-      clearError: true,
-    );
+    state = state.copyWith(status: AuthActionStatus.loading, clearError: true);
     try {
       final user = await _repo.completeProfile(
         role: role,
@@ -239,11 +221,12 @@ class AuthController extends Notifier<AuthActionState> {
   }
 
   Future<void> signOut() async {
-    state = state.copyWith(
-      status: AuthActionStatus.loading,
-      clearError: true,
-    );
+    state = state.copyWith(status: AuthActionStatus.loading, clearError: true);
     try {
+      // Remove this phone's push address first, while writes are
+      // still allowed, so the next user on this phone never gets
+      // this user's notifications.
+      await PushNotificationService.removeTokenForCurrentUser();
       await _repo.signOut();
       state = const AuthActionState();
     } catch (e) {
@@ -264,10 +247,7 @@ class AuthController extends Notifier<AuthActionState> {
     String? password,
     bool reauthenticateWithGoogle = false,
   }) async {
-    state = state.copyWith(
-      status: AuthActionStatus.loading,
-      clearError: true,
-    );
+    state = state.copyWith(status: AuthActionStatus.loading, clearError: true);
     try {
       await _repo.deleteAccount(
         password: password,
@@ -276,10 +256,7 @@ class AuthController extends Notifier<AuthActionState> {
       state = const AuthActionState();
       return true;
     } on SignInCancelledException {
-      state = state.copyWith(
-        status: AuthActionStatus.idle,
-        clearError: true,
-      );
+      state = state.copyWith(status: AuthActionStatus.idle, clearError: true);
       return false;
     } catch (e) {
       state = state.copyWith(

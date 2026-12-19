@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/utils/push_notification_service.dart';
 import 'package:wedding_planner_ethiopia/l10n/app_localizations.dart';
 
 /// Simple splash / launch screen.
@@ -30,7 +31,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     await Future.delayed(AppConstants.splashDuration);
 
     if (!mounted) return;
-    context.goNamed('welcome');
+    // A tapped push notification that launched the app wins over
+    // the normal welcome route.
+    final pendingRoute = PushNotificationService.takePendingRoute();
+    if (pendingRoute != null) {
+      context.go(pendingRoute);
+    } else {
+      context.goNamed('welcome');
+    }
   }
 
   @override
@@ -43,11 +51,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.favorite,
-              size: 72,
-              color: theme.colorScheme.primary,
-            ),
+            Icon(Icons.favorite, size: 72, color: theme.colorScheme.primary),
             const SizedBox(height: 24),
             Text(
               l10n.appTitle,
@@ -60,10 +64,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             const SizedBox(height: 32),
             const CircularProgressIndicator(),
             const SizedBox(height: 16),
-            Text(
-              l10n.splashLoading,
-              style: theme.textTheme.bodyMedium,
-            ),
+            Text(l10n.splashLoading, style: theme.textTheme.bodyMedium),
             const SizedBox(height: 24),
             Text(
               AppConstants.developedBy,

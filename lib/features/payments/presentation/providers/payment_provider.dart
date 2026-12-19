@@ -300,6 +300,7 @@ class PaymentController extends Notifier<PaymentActionState> {
               title: booking.vendorName,
               body: 'Payment recorded — waiting for your confirmation',
               relatedId: booking.vendorId,
+              pushRoute: '/payments',
             );
       } catch (_) {}
       // The agreed total is saved on the payment record itself
@@ -373,6 +374,7 @@ class PaymentController extends Notifier<PaymentActionState> {
                 title: payment.vendorName,
                 body: accept ? 'Payment accepted' : 'Payment rejected',
                 relatedId: payment.vendorId,
+                pushRoute: '/payments',
               );
         }
       } catch (_) {}
@@ -423,6 +425,7 @@ class PaymentController extends Notifier<PaymentActionState> {
               title: vendorName,
               body: body,
               relatedId: vendorId,
+              pushRoute: '/payments',
             );
         return;
       }

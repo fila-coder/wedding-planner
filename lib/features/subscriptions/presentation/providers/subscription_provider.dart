@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/domain/models/user_role.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../notifications/domain/models/notification_type.dart';
+import '../../../notifications/presentation/providers/notification_provider.dart';
 import '../../../payments/domain/models/payment_method.dart';
 import '../../../vendors/presentation/providers/vendor_provider.dart';
 import '../../data/repositories/firestore_subscription_repository.dart';
@@ -15,26 +17,29 @@ final subscriptionRepositoryProvider = Provider<SubscriptionRepository>((ref) {
   return FirestoreSubscriptionRepository();
 });
 
-final subscriptionConfigProvider =
-    FutureProvider<SubscriptionConfig>((ref) async {
+final subscriptionConfigProvider = FutureProvider<SubscriptionConfig>((
+  ref,
+) async {
   return ref.watch(subscriptionRepositoryProvider).getSubscriptionConfig();
 });
 
 /// Pending payments for the admin to approve (admin only in rules).
-final pendingSubscriptionsProvider =
-    FutureProvider<List<VendorSubscription>>((ref) async {
+final pendingSubscriptionsProvider = FutureProvider<List<VendorSubscription>>((
+  ref,
+) async {
   return ref.watch(subscriptionRepositoryProvider).listPendingSubscriptions();
 });
 
 /// All payments for one vendor, newest first.
 final vendorSubscriptionsProvider =
-    FutureProvider.family<List<VendorSubscription>, String>(
-  (ref, vendorId) async {
-    return ref
-        .watch(subscriptionRepositoryProvider)
-        .listSubscriptionsForVendor(vendorId);
-  },
-);
+    FutureProvider.family<List<VendorSubscription>, String>((
+      ref,
+      vendorId,
+    ) async {
+      return ref
+          .watch(subscriptionRepositoryProvider)
+          .listSubscriptionsForVendor(vendorId);
+    });
 
 enum SubscriptionActionStatus { idle, loading, success, error }
 
@@ -97,8 +102,7 @@ class SubscriptionController extends Notifier<SubscriptionActionState> {
         );
         return false;
       }
-      final vendor =
-          await ref.read(vendorDetailProvider(vendorId).future);
+      final vendor = await ref.read(vendorDetailProvider(vendorId).future);
       if (vendor == null || vendor.ownerId != user.uid) {
         state = state.copyWith(
           status: SubscriptionActionStatus.error,
@@ -106,8 +110,7 @@ class SubscriptionController extends Notifier<SubscriptionActionState> {
         );
         return false;
       }
-      final config =
-          await ref.read(subscriptionConfigProvider.future);
+      final config = await ref.read(subscriptionConfigProvider.future);
       await _repo.submitSubscription(
         VendorSubscription(
           id: '',
@@ -145,8 +148,7 @@ class SubscriptionController extends Notifier<SubscriptionActionState> {
     try {
       final user = ref.read(currentUserProvider);
       if (user == null || user.role != UserRole.admin) return false;
-      final config =
-          await ref.read(subscriptionConfigProvider.future);
+      final config = await ref.read(subscriptionConfigProvider.future);
       final approved = await _repo.approvedValidUntilByVendor();
       final now = DateTime.now().toUtc();
       final previous = approved[subscription.vendorId];
@@ -161,6 +163,18 @@ class SubscriptionController extends Notifier<SubscriptionActionState> {
           plan: subscription.plan,
         ),
       );
+      try {
+        await ref
+            .read(notificationControllerProvider.notifier)
+            .notifyUser(
+              userId: subscription.ownerId,
+              type: NotificationType.system,
+              title: subscription.vendorName,
+              body: 'Subscription approved',
+              relatedId: subscription.vendorId,
+              pushRoute: '/vendor-dashboard',
+            );
+      } catch (_) {}
       state = state.copyWith(status: SubscriptionActionStatus.success);
       _invalidateAll(subscription.vendorId);
       return true;
@@ -173,10 +187,7 @@ class SubscriptionController extends Notifier<SubscriptionActionState> {
     }
   }
 
-  Future<bool> reject(
-    VendorSubscription subscription, {
-    String? reason,
-  }) async {
+  Future<bool> reject(VendorSubscription subscription, {String? reason}) async {
     state = state.copyWith(
       status: SubscriptionActionStatus.loading,
       clearError: true,
@@ -189,6 +200,21 @@ class SubscriptionController extends Notifier<SubscriptionActionState> {
         decidedBy: user.uid,
         reason: reason?.trim().isEmpty == true ? null : reason?.trim(),
       );
+      try {
+        await ref
+            .read(notificationControllerProvider.notifier)
+            .notifyUser(
+              userId: subscription.ownerId,
+              type: NotificationType.system,
+              title: subscription.vendorName,
+              body:
+                  reason?.trim().isEmpty == false
+                      ? 'Subscription not approved: ${reason!.trim()}'
+                      : 'Subscription not approved',
+              relatedId: subscription.vendorId,
+              pushRoute: '/vendor-dashboard',
+            );
+      } catch (_) {}
       state = state.copyWith(status: SubscriptionActionStatus.success);
       _invalidateAll(subscription.vendorId);
       return true;
@@ -204,5 +230,5 @@ class SubscriptionController extends Notifier<SubscriptionActionState> {
 
 final subscriptionControllerProvider =
     NotifierProvider<SubscriptionController, SubscriptionActionState>(
-  SubscriptionController.new,
-);
+      SubscriptionController.new,
+    );

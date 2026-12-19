@@ -149,6 +149,29 @@ class BookingController extends Notifier<BookingActionState> {
             );
       } catch (_) {}
 
+      // Tell the vendor owner a request arrived (in-app + push).
+      try {
+        final vendors = await ref
+            .read(vendorRepositoryProvider)
+            .listVendors(const VendorFilters());
+        for (final v in vendors) {
+          final ownerId = v.ownerId;
+          if (v.id == vendorId && ownerId != null && ownerId != user.uid) {
+            await ref
+                .read(notificationControllerProvider.notifier)
+                .notifyUser(
+                  userId: ownerId,
+                  type: NotificationType.bookingUpdate,
+                  title: names.isEmpty ? vendorName : names.join(' & '),
+                  body: 'New booking request',
+                  relatedId: vendorId,
+                  pushRoute: '/vendor-bookings',
+                );
+            break;
+          }
+        }
+      } catch (_) {}
+
       state = state.copyWith(status: BookingActionStatus.success);
       ref.invalidate(coupleBookingsProvider);
       return true;
@@ -187,8 +210,14 @@ class BookingController extends Notifier<BookingActionState> {
                 userId: booking.coupleId,
                 type: NotificationType.bookingUpdate,
                 title: booking.vendorName,
-                body: 'Booking status: ${status.firestoreValue}',
+                body:
+                    status == BookingStatus.accepted
+                        ? 'Booking accepted'
+                        : status == BookingStatus.rejected
+                        ? 'Booking rejected'
+                        : 'Booking status: ${status.firestoreValue}',
                 relatedId: bookingId,
+                pushRoute: '/bookings',
               );
         }
       } catch (_) {}

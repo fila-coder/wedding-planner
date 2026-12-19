@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -397,18 +394,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Privacy Policy'**
   String get privacyPolicyTitle;
-
-  /// No description provided for @supportTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Support chat'**
-  String get supportTitle;
-
-  /// No description provided for @supportSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask anything on Telegram'**
-  String get supportSubtitle;
 
   /// No description provided for @privacyLastUpdated.
   ///
@@ -3299,7 +3284,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingNotAgreed.
   ///
   /// In en, this message translates to:
-  /// **'Not agreed'**
+  /// **'Not Agreed'**
   String get bookingNotAgreed;
 
   /// No description provided for @bookingAgreementHint.
@@ -3311,13 +3296,13 @@ abstract class AppLocalizations {
   /// No description provided for @bookingPayNowTitle.
   ///
   /// In en, this message translates to:
-  /// **'Pay now or later?'**
+  /// **'Pay now or later'**
   String get bookingPayNowTitle;
 
   /// No description provided for @bookingPayNowBody.
   ///
   /// In en, this message translates to:
-  /// **'Do you want to record the payment now, or later?'**
+  /// **'Do ypu want to record the payment now, or later?'**
   String get bookingPayNowBody;
 
   /// No description provided for @bookingPayNow.
@@ -3361,6 +3346,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Payment saved, but the agreed price did not save. Make sure the Firestore rules are published.'**
   String get agreedPriceNotSaved;
+
+  /// No description provided for @supportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Support chat'**
+  String get supportTitle;
+
+  /// No description provided for @supportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask anything on Telegram'**
+  String get supportSubtitle;
 }
 
 class _AppLocalizationsDelegate

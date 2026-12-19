@@ -166,12 +166,6 @@ class AppLocalizationsAm extends AppLocalizations {
   String get privacyPolicyTitle => 'Privacy Policy';
 
   @override
-  String get supportTitle => 'Support chat';
-
-  @override
-  String get supportSubtitle => 'Ask anything on Telegram';
-
-  @override
   String get privacyLastUpdated => 'Last updated: 8 December 2026';
 
   @override
@@ -1633,66 +1627,70 @@ class AppLocalizationsAm extends AppLocalizations {
   String get paymentReceiptOptional => 'Receipt photo (optional)';
 
   @override
-  String get paymentDate => 'Date';
+  String get paymentDate => 'ቀን';
 
   @override
   String get paymentChooseBooking => 'Choose booking';
 
   @override
-  String get paymentStatus => 'Status';
+  String get paymentStatus => 'ሁኔታ';
 
   @override
-  String get paymentDelete => 'Delete payment';
+  String get paymentDelete => 'ክፍያ አጥፋ';
 
   @override
-  String get paymentDeleteConfirm =>
-      'Delete this payment record? This cannot be undone.';
+  String get paymentDeleteConfirm => 'ይህንን ክፍያ ሪከርድ ይጥፋ? መመለስ አይችልም';
 
   @override
-  String get paymentUpdated => 'Payment updated';
+  String get paymentUpdated => 'ክፍያ ዘምኗል';
 
   @override
-  String get paymentDeleted => 'Payment deleted';
+  String get paymentDeleted => 'ክፍያ ጠፍቷል';
 
   @override
-  String get bookingAgreedPrice => 'Agreed price (ETB)';
+  String get bookingAgreedPrice => 'የስምምነት ዋጋ (ETB)';
 
   @override
-  String get bookingAgreed => 'Agreed';
+  String get bookingAgreed => 'ተስማምቻለው';
 
   @override
-  String get bookingNotAgreed => 'Not agreed';
+  String get bookingNotAgreed => 'አልተስማማሁም';
 
   @override
   String get bookingAgreementHint =>
-      'Did you agree with the vendor after your visit?';
+      'አገልግሎት ሰጪ ጋር ባደረጉት ጉብኝት ከአገልግሎት ሰጪው ተስማሙ?';
 
   @override
-  String get bookingPayNowTitle => 'Pay now or later?';
+  String get bookingPayNowTitle => 'አሁን ክፈል ወይም በኋላ';
 
   @override
-  String get bookingPayNowBody =>
-      'Do you want to record the payment now, or later?';
+  String get bookingPayNowBody => 'ክፍያውን አሁን ይቀመጥ ወይስ በኋላ?';
 
   @override
-  String get bookingPayNow => 'Pay now';
+  String get bookingPayNow => 'አሁን ክፈል';
 
   @override
-  String get bookingPayLater => 'Later';
+  String get bookingPayLater => 'በኋላ';
 
   @override
-  String get taskCatVideography => 'Videography';
+  String get taskCatVideography => 'ቪድዮግራፊይ';
 
   @override
-  String get taskCatTransportation => 'Transportation';
+  String get taskCatTransportation => 'ትራንስፖርት';
 
   @override
-  String get taskCatCake => 'Cake';
+  String get taskCatCake => 'ኬክ';
 
   @override
-  String get taskCatMusic => 'Music / DJ';
+  String get taskCatMusic => 'ሙዚቃ / DJ';
 
   @override
   String get agreedPriceNotSaved =>
       'Payment saved, but the agreed price did not save. Make sure the Firestore rules are published.';
+
+  @override
+  String get supportTitle => 'Support chat';
+
+  @override
+  String get supportSubtitle => 'ማንኛውንም ጥያቄዎን በቴሌግራም ይጠይቁ';
 }

@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -8,8 +9,18 @@ import 'core/localization/locale_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/firebase_initializer.dart';
+import 'core/utils/push_notification_service.dart';
 import 'firebase_options.dart';
 import 'package:wedding_planner_ethiopia/l10n/app_localizations.dart';
+
+/// Background push handler. Notification messages are shown by the
+/// system itself; this only keeps data messages from being dropped
+/// silently and must stay a top-level function.
+@pragma('vm:entry-point')
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  debugPrint('Background push: ${message.messageId}');
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,16 +31,20 @@ Future<void> main() async {
     );
     FirebaseInitializer.markInitialized();
     debugPrint('Firebase initialized successfully');
+    if (!kIsWeb) {
+      FirebaseMessaging.onBackgroundMessage(
+        _firebaseMessagingBackgroundHandler,
+      );
+      await PushNotificationService.init(
+        onRoute: (route) => appRouter.go(route),
+      );
+    }
   } catch (e, stack) {
     debugPrint('Firebase initialization failed: $e');
     debugPrintStack(stackTrace: stack);
   }
 
-  runApp(
-    const ProviderScope(
-      child: WeddingPlannerApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: WeddingPlannerApp()));
 }
 
 class WeddingPlannerApp extends ConsumerWidget {
