@@ -3358,6 +3358,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ask anything on Telegram'**
   String get supportSubtitle;
+
+  /// No description provided for @serviceFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get serviceFree;
+
+  /// No description provided for @serviceFreeOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Free service'**
+  String get serviceFreeOption;
 }
 
 class _AppLocalizationsDelegate

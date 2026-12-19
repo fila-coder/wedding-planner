@@ -60,7 +60,11 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
             ? null
             : '${_time!.hour.toString().padLeft(2, '0')}:${_time!.minute.toString().padLeft(2, '0')}';
 
-    final price = _selectedPackage?.priceEtb ?? _selectedService?.priceEtb;
+    final isFree = _selectedService?.isFree ?? false;
+    final price =
+        isFree
+            ? null
+            : (_selectedPackage?.priceEtb ?? _selectedService?.priceEtb);
 
     final ok = await ref
         .read(bookingControllerProvider.notifier)
@@ -74,6 +78,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
           packageId: _selectedPackage?.id,
           packageName: _selectedPackage?.name,
           priceEtb: price,
+          isFree: isFree,
           notes:
               _notesController.text.trim().isEmpty
                   ? null
@@ -223,9 +228,11 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                             child: ListTile(
                               title: Text(s.name),
                               subtitle:
-                                  s.priceEtb != null
-                                      ? Text(currency.format(s.priceEtb))
-                                      : null,
+                                  s.isFree
+                                      ? Text(l10n.serviceFree)
+                                      : (s.priceEtb != null
+                                          ? Text(currency.format(s.priceEtb))
+                                          : null),
                               selected: selected,
                               onTap: () {
                                 setState(() {

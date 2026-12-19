@@ -37,8 +37,16 @@ final GoRouter appRouter = GoRouter(
   debugLogDiagnostics: true,
   routes: [
     GoRoute(path: '/', name: 'splash', builder: (c, s) => const SplashScreen()),
-    GoRoute(path: '/welcome', name: 'welcome', builder: (c, s) => const WelcomeScreen()),
-    GoRoute(path: '/settings', name: 'settings', builder: (c, s) => const SettingsScreen()),
+    GoRoute(
+      path: '/welcome',
+      name: 'welcome',
+      builder: (c, s) => const WelcomeScreen(),
+    ),
+    GoRoute(
+      path: '/settings',
+      name: 'settings',
+      builder: (c, s) => const SettingsScreen(),
+    ),
     GoRoute(
       path: '/delete-account',
       name: 'deleteAccount',
@@ -49,8 +57,16 @@ final GoRouter appRouter = GoRouter(
       name: 'privacyPolicy',
       builder: (c, s) => const PrivacyPolicyScreen(),
     ),
-    GoRoute(path: '/login', name: 'login', builder: (c, s) => const LoginScreen()),
-    GoRoute(path: '/register', name: 'register', builder: (c, s) => const RegisterScreen()),
+    GoRoute(
+      path: '/login',
+      name: 'login',
+      builder: (c, s) => const LoginScreen(),
+    ),
+    GoRoute(
+      path: '/register',
+      name: 'register',
+      builder: (c, s) => const RegisterScreen(),
+    ),
     GoRoute(
       path: '/phone-sign-in',
       name: 'phoneSignIn',
@@ -61,41 +77,124 @@ final GoRouter appRouter = GoRouter(
       name: 'chooseRole',
       builder: (c, s) => const RoleSelectionScreen(),
     ),
-    GoRoute(path: '/create-wedding', name: 'createWedding', builder: (c, s) => const CreateWeddingScreen()),
-    GoRoute(path: '/dashboard', name: 'dashboard', builder: (c, s) => const DashboardScreen()),
-    GoRoute(path: '/budget', name: 'budget', builder: (c, s) => const BudgetScreen()),
-    GoRoute(path: '/marketplace', name: 'marketplace', builder: (c, s) => const MarketplaceScreen()),
+    GoRoute(
+      path: '/create-wedding',
+      name: 'createWedding',
+      builder: (c, s) => const CreateWeddingScreen(),
+    ),
+    GoRoute(
+      path: '/dashboard',
+      name: 'dashboard',
+      builder: (c, s) => const DashboardScreen(),
+    ),
+    GoRoute(
+      path: '/budget',
+      name: 'budget',
+      builder: (c, s) => const BudgetScreen(),
+    ),
+    GoRoute(
+      path: '/marketplace',
+      name: 'marketplace',
+      builder: (c, s) => const MarketplaceScreen(),
+    ),
     GoRoute(
       path: '/vendors/:vendorId',
       name: 'vendorDetail',
-      builder: (c, s) => VendorDetailScreen(vendorId: s.pathParameters['vendorId'] ?? ''),
+      builder:
+          (c, s) =>
+              VendorDetailScreen(vendorId: s.pathParameters['vendorId'] ?? ''),
     ),
     GoRoute(
       path: '/vendors/:vendorId/book',
       name: 'createBooking',
-      builder: (c, s) => CreateBookingScreen(vendorId: s.pathParameters['vendorId'] ?? ''),
+      builder:
+          (c, s) =>
+              CreateBookingScreen(vendorId: s.pathParameters['vendorId'] ?? ''),
     ),
-    GoRoute(path: '/bookings', name: 'myBookings', builder: (c, s) => const MyBookingsScreen()),
-    GoRoute(path: '/vendor-bookings', name: 'vendorBookings', builder: (c, s) => const VendorBookingsScreen()),
-    GoRoute(path: '/timeline', name: 'timeline', builder: (c, s) => const TimelineScreen()),
-    GoRoute(path: '/notifications', name: 'notifications', builder: (c, s) => const NotificationsScreen()),
-    GoRoute(path: '/guests', name: 'guests', builder: (c, s) => const GuestListScreen()),
-    GoRoute(path: '/invitations', name: 'invitations', builder: (c, s) => const InvitationsScreen()),
-    GoRoute(path: '/rsvp-dashboard', name: 'rsvpDashboard', builder: (c, s) => const RsvpDashboardScreen()),
-    GoRoute(path: '/payments', name: 'payments', builder: (c, s) => const PaymentsScreen()),
+    GoRoute(
+      path: '/bookings',
+      name: 'myBookings',
+      builder: (c, s) => const MyBookingsScreen(),
+    ),
+    GoRoute(
+      path: '/vendor-bookings',
+      name: 'vendorBookings',
+      builder: (c, s) => const VendorBookingsScreen(),
+    ),
+    GoRoute(
+      path: '/timeline',
+      name: 'timeline',
+      builder: (c, s) => const TimelineScreen(),
+    ),
+    GoRoute(
+      path: '/notifications',
+      name: 'notifications',
+      builder: (c, s) => const NotificationsScreen(),
+    ),
+    GoRoute(
+      path: '/guests',
+      name: 'guests',
+      builder: (c, s) => const GuestListScreen(),
+    ),
+    GoRoute(
+      path: '/invitations',
+      name: 'invitations',
+      builder: (c, s) => const InvitationsScreen(),
+    ),
+    GoRoute(
+      path: '/rsvp-dashboard',
+      name: 'rsvpDashboard',
+      builder: (c, s) => const RsvpDashboardScreen(),
+    ),
+    GoRoute(
+      path: '/payments',
+      name: 'payments',
+      builder: (c, s) {
+        final extra = s.extra as Map<String, String?>?;
+        return PaymentsScreen(
+          prefillVendorId: extra?['vendorId'],
+          prefillBookingId: extra?['bookingId'],
+        );
+      },
+    ),
     GoRoute(
       path: '/subscription-pay/:vendorId',
       name: 'subscriptionPay',
-      builder: (c, s) => SubscriptionPayScreen(
-        vendorId: s.pathParameters['vendorId'] ?? '',
-      ),
+      builder:
+          (c, s) => SubscriptionPayScreen(
+            vendorId: s.pathParameters['vendorId'] ?? '',
+          ),
     ),
-    GoRoute(path: '/vendor-dashboard', name: 'vendorDashboard', builder: (c, s) => const VendorDashboardScreen()),
-    GoRoute(path: '/admin', name: 'adminDashboard', builder: (c, s) => const AdminDashboardScreen()),
-    GoRoute(path: '/admin/payments', name: 'adminPayments', builder: (c, s) => const AdminPaymentsScreen()),
-    GoRoute(path: '/print-orders', name: 'printOrders', builder: (c, s) => const PrintOrdersScreen()),
-    GoRoute(path: '/wedding-day', name: 'weddingDayMode', builder: (c, s) => const WeddingDayModeScreen()),
-    GoRoute(path: '/rsvp', name: 'rsvpEntry', builder: (c, s) => const RsvpScreen()),
+    GoRoute(
+      path: '/vendor-dashboard',
+      name: 'vendorDashboard',
+      builder: (c, s) => const VendorDashboardScreen(),
+    ),
+    GoRoute(
+      path: '/admin',
+      name: 'adminDashboard',
+      builder: (c, s) => const AdminDashboardScreen(),
+    ),
+    GoRoute(
+      path: '/admin/payments',
+      name: 'adminPayments',
+      builder: (c, s) => const AdminPaymentsScreen(),
+    ),
+    GoRoute(
+      path: '/print-orders',
+      name: 'printOrders',
+      builder: (c, s) => const PrintOrdersScreen(),
+    ),
+    GoRoute(
+      path: '/wedding-day',
+      name: 'weddingDayMode',
+      builder: (c, s) => const WeddingDayModeScreen(),
+    ),
+    GoRoute(
+      path: '/rsvp',
+      name: 'rsvpEntry',
+      builder: (c, s) => const RsvpScreen(),
+    ),
     GoRoute(
       path: '/rsvp/:code',
       name: 'rsvp',

@@ -3,6 +3,7 @@
 enum VendorCategory {
   hotels,
   weddingHalls,
+  churchReligious,
   decorations,
   photography,
   videography,
@@ -22,6 +23,8 @@ enum VendorCategory {
         return 'hotels';
       case VendorCategory.weddingHalls:
         return 'wedding_halls';
+      case VendorCategory.churchReligious:
+        return 'church_religious';
       case VendorCategory.decorations:
         return 'decorations';
       case VendorCategory.photography:
@@ -55,6 +58,8 @@ enum VendorCategory {
         return VendorCategory.hotels;
       case 'wedding_halls':
         return VendorCategory.weddingHalls;
+      case 'church_religious':
+        return VendorCategory.churchReligious;
       case 'decorations':
         return VendorCategory.decorations;
       case 'photography':

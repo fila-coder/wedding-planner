@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/domain/models/user_role.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../wedding/domain/models/religion.dart';
 import '../../../wedding/presentation/providers/wedding_provider.dart';
 import '../../data/repositories/firestore_vendor_repository.dart';
 import '../../domain/models/vendor.dart';
@@ -22,17 +23,11 @@ class MarketplaceFilterNotifier extends Notifier<VendorFilters> {
   }
 
   void setCategory(VendorCategory? category) {
-    state = state.copyWith(
-      category: category,
-      clearCategory: category == null,
-    );
+    state = state.copyWith(category: category, clearCategory: category == null);
   }
 
   void setCity(String? city) {
-    state = state.copyWith(
-      city: city,
-      clearCity: city == null || city.isEmpty,
-    );
+    state = state.copyWith(city: city, clearCity: city == null || city.isEmpty);
   }
 
   void setSearch(String? query) {
@@ -49,8 +44,8 @@ class MarketplaceFilterNotifier extends Notifier<VendorFilters> {
 
 final marketplaceFilterProvider =
     NotifierProvider<MarketplaceFilterNotifier, VendorFilters>(
-  MarketplaceFilterNotifier.new,
-);
+      MarketplaceFilterNotifier.new,
+    );
 
 final vendorsListProvider = FutureProvider<List<Vendor>>((ref) async {
   final filters = ref.watch(marketplaceFilterProvider);
@@ -58,27 +53,28 @@ final vendorsListProvider = FutureProvider<List<Vendor>>((ref) async {
   return repo.listVendors(filters);
 });
 
-final vendorDetailProvider =
-    FutureProvider.family<Vendor?, String>((ref, vendorId) async {
+final vendorDetailProvider = FutureProvider.family<Vendor?, String>((
+  ref,
+  vendorId,
+) async {
   final repo = ref.watch(vendorRepositoryProvider);
   return repo.getVendorById(vendorId);
 });
 
 final vendorServicesProvider =
     FutureProvider.family<List<VendorService>, String>((ref, vendorId) async {
-  final repo = ref.watch(vendorRepositoryProvider);
-  return repo.getServices(vendorId);
-});
+      final repo = ref.watch(vendorRepositoryProvider);
+      return repo.getServices(vendorId);
+    });
 
 final vendorPackagesProvider =
     FutureProvider.family<List<VendorPackage>, String>((ref, vendorId) async {
-  final repo = ref.watch(vendorRepositoryProvider);
-  return repo.getPackages(vendorId);
-});
+      final repo = ref.watch(vendorRepositoryProvider);
+      return repo.getPackages(vendorId);
+    });
 
 /// True when the signed-in vendor owns this vendor profile.
-final canManageVendorProvider =
-    Provider.family<bool, String>((ref, vendorId) {
+final canManageVendorProvider = Provider.family<bool, String>((ref, vendorId) {
   final user = ref.watch(currentUserProvider);
   final vendor = ref.watch(vendorDetailProvider(vendorId)).valueOrNull;
   if (user == null || vendor == null) return false;
@@ -122,6 +118,7 @@ class VendorProfileController extends Notifier<VendorProfileActionState> {
     required String name,
     String? description,
     double? priceEtb,
+    bool isFree = false,
     String? imageUrl,
     List<String> imageUrls = const [],
   }) async {
@@ -131,18 +128,19 @@ class VendorProfileController extends Notifier<VendorProfileActionState> {
     );
     try {
       final urls = imageUrls.where((e) => e.trim().isNotEmpty).toList();
-      final primary = imageUrl?.trim().isNotEmpty == true
-          ? imageUrl!.trim()
-          : (urls.isNotEmpty ? urls.first : null);
+      final primary =
+          imageUrl?.trim().isNotEmpty == true
+              ? imageUrl!.trim()
+              : (urls.isNotEmpty ? urls.first : null);
       await _repo.addService(
         VendorService(
           id: '',
           vendorId: vendorId,
           name: name.trim(),
-          description: description?.trim().isEmpty == true
-              ? null
-              : description?.trim(),
-          priceEtb: priceEtb,
+          description:
+              description?.trim().isEmpty == true ? null : description?.trim(),
+          priceEtb: isFree ? null : priceEtb,
+          isFree: isFree,
           imageUrl: primary,
           imageUrls: urls,
         ),
@@ -196,17 +194,17 @@ class VendorProfileController extends Notifier<VendorProfileActionState> {
     );
     try {
       final urls = imageUrls.where((e) => e.trim().isNotEmpty).toList();
-      final primary = imageUrl?.trim().isNotEmpty == true
-          ? imageUrl!.trim()
-          : (urls.isNotEmpty ? urls.first : null);
+      final primary =
+          imageUrl?.trim().isNotEmpty == true
+              ? imageUrl!.trim()
+              : (urls.isNotEmpty ? urls.first : null);
       await _repo.addPackage(
         VendorPackage(
           id: '',
           vendorId: vendorId,
           name: name.trim(),
-          description: description?.trim().isEmpty == true
-              ? null
-              : description?.trim(),
+          description:
+              description?.trim().isEmpty == true ? null : description?.trim(),
           priceEtb: priceEtb,
           includedItems: includedItems,
           imageUrl: primary,
@@ -250,8 +248,8 @@ class VendorProfileController extends Notifier<VendorProfileActionState> {
 
 final vendorProfileControllerProvider =
     NotifierProvider<VendorProfileController, VendorProfileActionState>(
-  VendorProfileController.new,
-);
+      VendorProfileController.new,
+    );
 
 final ownedVendorsProvider = FutureProvider<List<Vendor>>((ref) async {
   final user = ref.watch(currentUserProvider);
@@ -291,6 +289,7 @@ class VendorDashboardController extends Notifier<VendorDashActionState> {
   Future<Vendor?> createProfile({
     required String businessName,
     required VendorCategory category,
+    Religion? religion,
     required String city,
     String? description,
     String? address,
@@ -315,28 +314,32 @@ class VendorDashboardController extends Notifier<VendorDashActionState> {
         );
         return null;
       }
-      final vendor = await ref.read(vendorRepositoryProvider).createVendor(
+      final vendor = await ref
+          .read(vendorRepositoryProvider)
+          .createVendor(
             Vendor(
               id: '',
               businessName: businessName.trim(),
               category: category,
+              religion:
+                  category == VendorCategory.churchReligious ? religion : null,
               city: city,
-              description: description?.trim().isEmpty == true
-                  ? null
-                  : description?.trim(),
-              address: address?.trim().isEmpty == true
-                  ? null
-                  : address?.trim(),
+              description:
+                  description?.trim().isEmpty == true
+                      ? null
+                      : description?.trim(),
+              address: address?.trim().isEmpty == true ? null : address?.trim(),
               phone: phone?.trim().isEmpty == true ? null : phone?.trim(),
-              tiktokUrl: tiktokUrl?.trim().isEmpty == true
-                  ? null
-                  : tiktokUrl?.trim(),
-              instagramUrl: instagramUrl?.trim().isEmpty == true
-                  ? null
-                  : instagramUrl?.trim(),
-              facebookUrl: facebookUrl?.trim().isEmpty == true
-                  ? null
-                  : facebookUrl?.trim(),
+              tiktokUrl:
+                  tiktokUrl?.trim().isEmpty == true ? null : tiktokUrl?.trim(),
+              instagramUrl:
+                  instagramUrl?.trim().isEmpty == true
+                      ? null
+                      : instagramUrl?.trim(),
+              facebookUrl:
+                  facebookUrl?.trim().isEmpty == true
+                      ? null
+                      : facebookUrl?.trim(),
               minPriceEtb: minPriceEtb,
               maxPriceEtb: maxPriceEtb,
               photoUrls: photoUrls,
@@ -401,5 +404,5 @@ class VendorDashboardController extends Notifier<VendorDashActionState> {
 
 final vendorDashboardControllerProvider =
     NotifierProvider<VendorDashboardController, VendorDashActionState>(
-  VendorDashboardController.new,
-);
+      VendorDashboardController.new,
+    );

@@ -638,5 +638,7 @@
   "taskCatMusic": "ሙዚቃ / DJ",
   "agreedPriceNotSaved": "Payment saved, but the agreed price did not save. Make sure the Firestore rules are published.",
   "supportTitle": "Support chat",
-  "supportSubtitle": "ማንኛውንም ጥያቄዎን በቴሌግራም ይጠይቁ"
+  "supportSubtitle": "ማንኛውንም ጥያቄዎን በቴሌግራም ይጠይቁ",
+   "serviceFree": "ነጻ",
+  "serviceFreeOption": "ነጻ አገልግሎት"
 }

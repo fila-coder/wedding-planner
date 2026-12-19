@@ -12,6 +12,7 @@ TaskCategory? taskCategoryForVendorCategory(VendorCategory category) {
   switch (category) {
     case VendorCategory.hotels:
     case VendorCategory.weddingHalls:
+    case VendorCategory.churchReligious:
       return TaskCategory.venue;
     case VendorCategory.decorations:
     case VendorCategory.flowers:
@@ -47,6 +48,7 @@ BudgetCategory budgetCategoryForVendorCategory(VendorCategory category) {
   switch (category) {
     case VendorCategory.hotels:
     case VendorCategory.weddingHalls:
+    case VendorCategory.churchReligious:
       return BudgetCategory.venue;
     case VendorCategory.decorations:
     case VendorCategory.flowers:

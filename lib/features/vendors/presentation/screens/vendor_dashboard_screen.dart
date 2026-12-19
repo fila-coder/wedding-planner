@@ -14,6 +14,7 @@ import '../../../bookings/presentation/providers/booking_provider.dart';
 import '../../../payments/domain/models/payment_status.dart';
 import '../../../payments/presentation/providers/payment_provider.dart';
 import '../../../subscriptions/presentation/widgets/subscription_status_card.dart';
+import '../../../wedding/domain/models/religion.dart';
 import '../../domain/models/vendor.dart';
 import '../../domain/models/vendor_category.dart';
 import '../providers/vendor_provider.dart';
@@ -76,19 +77,21 @@ class VendorDashboardScreen extends ConsumerWidget {
     }
 
     final pendingBookings = bookingsAsync.maybeWhen(
-      data: (list) =>
-          list.where((b) => b.status == BookingStatus.pending).length,
+      data:
+          (list) => list.where((b) => b.status == BookingStatus.pending).length,
       orElse: () => 0,
     );
     final acceptedBookings = bookingsAsync.maybeWhen(
-      data: (list) =>
-          list.where((b) => b.status == BookingStatus.accepted).length,
+      data:
+          (list) =>
+              list.where((b) => b.status == BookingStatus.accepted).length,
       orElse: () => 0,
     );
     final completedPayments = paymentsAsync.maybeWhen(
-      data: (list) => list
-          .where((p) => p.status == PaymentStatus.completed)
-          .fold<double>(0, (s, p) => s + p.vendorReceivesEtb),
+      data:
+          (list) => list
+              .where((p) => p.status == PaymentStatus.completed)
+              .fold<double>(0, (s, p) => s + p.vendorReceivesEtb),
       orElse: () => 0.0,
     );
 
@@ -103,9 +106,10 @@ class VendorDashboardScreen extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: action.isLoading
-            ? null
-            : () => _showCreateProfileSheet(context, ref, l10n),
+        onPressed:
+            action.isLoading
+                ? null
+                : () => _showCreateProfileSheet(context, ref, l10n),
         icon: const Icon(Icons.storefront),
         label: Text(l10n.vendorCreateProfile),
       ),
@@ -147,16 +151,18 @@ class VendorDashboardScreen extends ConsumerWidget {
           // Subscription status for each owned profile: trial, paid,
           // grace, or expired, with a pay button.
           ownedAsync.maybeWhen(
-            data: (vendors) => Column(
-              children: vendors
-                  .map(
-                    (v) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: SubscriptionStatusCard(vendor: v),
-                    ),
-                  )
-                  .toList(),
-            ),
+            data:
+                (vendors) => Column(
+                  children:
+                      vendors
+                          .map(
+                            (v) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: SubscriptionStatusCard(vendor: v),
+                            ),
+                          )
+                          .toList(),
+                ),
             orElse: () => const SizedBox.shrink(),
           ),
           Text(
@@ -203,16 +209,17 @@ class VendorDashboardScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           ownedAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, __) => Column(
-              children: [
-                Text(l10n.marketplaceLoadError),
-                const SizedBox(height: 8),
-                FilledButton(
-                  onPressed: () => ref.invalidate(ownedVendorsProvider),
-                  child: Text(l10n.retry),
+            error:
+                (_, __) => Column(
+                  children: [
+                    Text(l10n.marketplaceLoadError),
+                    const SizedBox(height: 8),
+                    FilledButton(
+                      onPressed: () => ref.invalidate(ownedVendorsProvider),
+                      child: Text(l10n.retry),
+                    ),
+                  ],
                 ),
-              ],
-            ),
             data: (vendors) {
               if (vendors.isEmpty) {
                 // A new vendor must see a button here, not only text:
@@ -234,10 +241,11 @@ class VendorDashboardScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 16),
                       FilledButton.icon(
-                        onPressed: action.isLoading
-                            ? null
-                            : () =>
-                                _showCreateProfileSheet(context, ref, l10n),
+                        onPressed:
+                            action.isLoading
+                                ? null
+                                : () =>
+                                    _showCreateProfileSheet(context, ref, l10n),
                         icon: const Icon(Icons.add),
                         label: Text(l10n.vendorCreateProfile),
                       ),
@@ -246,94 +254,110 @@ class VendorDashboardScreen extends ConsumerWidget {
                 );
               }
               return Column(
-                children: vendors
-                    .map(
-                      (v) => Card(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        child: ListTile(
-                          leading: const Icon(Icons.store),
-                          title: Text(v.businessName),
-                          subtitle: Text('${_cat(l10n, v.category)} · ${v.city}'),
-                          trailing: PopupMenuButton<String>(
-                            onSelected: (value) async {
-                              if (value == 'view') {
-                                context.pushNamed(
-                                  'vendorDetail',
-                                  pathParameters: {'vendorId': v.id},
-                                );
-                              } else if (value == 'edit') {
-                                await _showEditProfileSheet(
-                                  context,
-                                  ref,
-                                  l10n,
-                                  v,
-                                );
-                              } else if (value == 'delete') {
-                                final ok = await showDialog<bool>(
-                                  context: context,
-                                  builder: (ctx) => AlertDialog(
-                                    title: Text('Delete profile / መገለጫ ሰርዝ'),
-                                    content: Text(
-                                      'Delete "${v.businessName}"? This cannot be undone.',
-                                    ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.pop(ctx, false),
-                                        child: Text('Cancel'),
+                children:
+                    vendors
+                        .map(
+                          (v) => Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              leading: const Icon(Icons.store),
+                              title: Text(v.businessName),
+                              subtitle: Text(
+                                '${_cat(l10n, v.category)} · ${v.city}',
+                              ),
+                              trailing: PopupMenuButton<String>(
+                                onSelected: (value) async {
+                                  if (value == 'view') {
+                                    context.pushNamed(
+                                      'vendorDetail',
+                                      pathParameters: {'vendorId': v.id},
+                                    );
+                                  } else if (value == 'edit') {
+                                    await _showEditProfileSheet(
+                                      context,
+                                      ref,
+                                      l10n,
+                                      v,
+                                    );
+                                  } else if (value == 'delete') {
+                                    final ok = await showDialog<bool>(
+                                      context: context,
+                                      builder:
+                                          (ctx) => AlertDialog(
+                                            title: Text(
+                                              'Delete profile / መገለጫ ሰርዝ',
+                                            ),
+                                            content: Text(
+                                              'Delete "${v.businessName}"? This cannot be undone.',
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed:
+                                                    () => Navigator.pop(
+                                                      ctx,
+                                                      false,
+                                                    ),
+                                                child: Text('Cancel'),
+                                              ),
+                                              FilledButton(
+                                                onPressed:
+                                                    () => Navigator.pop(
+                                                      ctx,
+                                                      true,
+                                                    ),
+                                                child: Text('Delete'),
+                                              ),
+                                            ],
+                                          ),
+                                    );
+                                    if (ok == true && context.mounted) {
+                                      final deleted = await ref
+                                          .read(
+                                            vendorDashboardControllerProvider
+                                                .notifier,
+                                          )
+                                          .deleteProfile(v.id);
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              deleted
+                                                  ? 'Profile deleted / መገለጫ ተሰርዟል'
+                                                  : l10n.errorGeneric,
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  }
+                                },
+                                itemBuilder:
+                                    (context) => [
+                                      PopupMenuItem(
+                                        value: 'view',
+                                        child: Text('View / እይ'),
                                       ),
-                                      FilledButton(
-                                        onPressed: () =>
-                                            Navigator.pop(ctx, true),
-                                        child: Text('Delete'),
+                                      PopupMenuItem(
+                                        value: 'edit',
+                                        child: Text('Edit / አርትዕ'),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'delete',
+                                        child: Text('Delete / ሰርዝ'),
                                       ),
                                     ],
+                              ),
+                              onTap:
+                                  () => context.pushNamed(
+                                    'vendorDetail',
+                                    pathParameters: {'vendorId': v.id},
                                   ),
-                                );
-                                if (ok == true && context.mounted) {
-                                  final deleted = await ref
-                                      .read(
-                                        vendorDashboardControllerProvider
-                                            .notifier,
-                                      )
-                                      .deleteProfile(v.id);
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          deleted
-                                              ? 'Profile deleted / መገለጫ ተሰርዟል'
-                                              : l10n.errorGeneric,
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                }
-                              }
-                            },
-                            itemBuilder: (context) => [
-                              PopupMenuItem(
-                                value: 'view',
-                                child: Text('View / እይ'),
-                              ),
-                              PopupMenuItem(
-                                value: 'edit',
-                                child: Text('Edit / አርትዕ'),
-                              ),
-                              PopupMenuItem(
-                                value: 'delete',
-                                child: Text('Delete / ሰርዝ'),
-                              ),
-                            ],
+                            ),
                           ),
-                          onTap: () => context.pushNamed(
-                            'vendorDetail',
-                            pathParameters: {'vendorId': v.id},
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(),
+                        )
+                        .toList(),
               );
             },
           ),
@@ -360,7 +384,11 @@ class _Stat extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        Text(label, style: theme.textTheme.bodySmall, textAlign: TextAlign.center),
+        Text(
+          label,
+          style: theme.textTheme.bodySmall,
+          textAlign: TextAlign.center,
+        ),
       ],
     );
   }
@@ -406,6 +434,7 @@ Future<void> _showCreateProfileSheet(
   final minCtrl = TextEditingController();
   final maxCtrl = TextEditingController();
   var category = VendorCategory.photography;
+  Religion? religion;
   var city = EthiopianCities.all.first;
   final uploader = ImageUploadService();
   final photoUrls = <String>[];
@@ -429,37 +458,77 @@ Future<void> _showCreateProfileSheet(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(l10n.vendorCreateProfile,
-                      style: Theme.of(ctx).textTheme.titleLarge),
+                  Text(
+                    l10n.vendorCreateProfile,
+                    style: Theme.of(ctx).textTheme.titleLarge,
+                  ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: nameCtrl,
-                    decoration:
-                        InputDecoration(labelText: l10n.vendorBusinessName),
+                    decoration: InputDecoration(
+                      labelText: l10n.vendorBusinessName,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<VendorCategory>(
                     value: category,
                     decoration: InputDecoration(labelText: 'Category / ምድብ'),
-                    items: VendorCategory.values
-                        .map(
-                          (c) => DropdownMenuItem(
-                            value: c,
-                            child: Text(_cat(l10n, c)),
-                          ),
-                        )
-                        .toList(),
+                    items:
+                        VendorCategory.values
+                            .map(
+                              (c) => DropdownMenuItem(
+                                value: c,
+                                child: Text(_cat(l10n, c)),
+                              ),
+                            )
+                            .toList(),
                     onChanged: (v) {
-                      if (v != null) setModal(() => category = v);
+                      if (v != null) {
+                        setModal(() {
+                          category = v;
+                          if (category != VendorCategory.churchReligious) {
+                            religion = null;
+                          }
+                        });
+                      }
                     },
                   ),
+                  if (category == VendorCategory.churchReligious) ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<Religion>(
+                      value: religion,
+                      decoration: InputDecoration(labelText: l10n.religion),
+                      items: [
+                        DropdownMenuItem(
+                          value: Religion.orthodox,
+                          child: Text(l10n.religionOrthodox),
+                        ),
+                        DropdownMenuItem(
+                          value: Religion.protestant,
+                          child: Text(l10n.religionProtestant),
+                        ),
+                        DropdownMenuItem(
+                          value: Religion.islamic,
+                          child: Text(l10n.religionIslamic),
+                        ),
+                        DropdownMenuItem(
+                          value: Religion.other,
+                          child: Text(l10n.religionOther),
+                        ),
+                      ],
+                      onChanged: (v) => setModal(() => religion = v),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     value: city,
                     decoration: InputDecoration(labelText: l10n.city),
-                    items: EthiopianCities.all
-                        .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                        .toList(),
+                    items:
+                        EthiopianCities.all
+                            .map(
+                              (c) => DropdownMenuItem(value: c, child: Text(c)),
+                            )
+                            .toList(),
                     onChanged: (v) {
                       if (v != null) setModal(() => city = v);
                     },
@@ -468,8 +537,9 @@ Future<void> _showCreateProfileSheet(
                   TextField(
                     controller: descCtrl,
                     maxLines: 3,
-                    decoration:
-                        InputDecoration(labelText: 'Description / መግለጫ'),
+                    decoration: InputDecoration(
+                      labelText: 'Description / መግለጫ',
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -510,8 +580,9 @@ Future<void> _showCreateProfileSheet(
                   const SizedBox(height: 12),
                   TextField(
                     controller: minCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                     ],
@@ -523,8 +594,9 @@ Future<void> _showCreateProfileSheet(
                   const SizedBox(height: 12),
                   TextField(
                     controller: maxCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                     ],
@@ -535,43 +607,46 @@ Future<void> _showCreateProfileSheet(
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    onPressed: uploading || photoUrls.length >= Vendor.maxPhotos
-                        ? null
-                        : () async {
-                            // Only free slots are picked and uploaded,
-                            // so a second pick adds photos instead of
-                            // replacing the first ones.
-                            final remaining =
-                                Vendor.maxPhotos - photoUrls.length;
-                            final files =
-                                await uploader.pickMultipleImages(
-                              maxImages: remaining,
-                            );
-                            if (files.isEmpty) return;
-                            setModal(() => uploading = true);
-                            try {
-                              final urls = await uploader.uploadMany(
-                                files: files.take(remaining).toList(),
-                                folder: 'vendors/portfolio',
+                    onPressed:
+                        uploading || photoUrls.length >= Vendor.maxPhotos
+                            ? null
+                            : () async {
+                              // Only free slots are picked and uploaded,
+                              // so a second pick adds photos instead of
+                              // replacing the first ones.
+                              final remaining =
+                                  Vendor.maxPhotos - photoUrls.length;
+                              final files = await uploader.pickMultipleImages(
+                                maxImages: remaining,
                               );
-                              final merged =
-                                  Vendor.cappedPhotoUrls(photoUrls, urls);
-                              setModal(() {
-                                photoUrls
-                                  ..clear()
-                                  ..addAll(merged);
-                                uploading = false;
-                              });
-                            } catch (_) {
-                              setModal(() => uploading = false);
-                              if (ctx.mounted) {
-                                ScaffoldMessenger.of(ctx).showSnackBar(
-                                  SnackBar(
-                                      content: Text(l10n.imageUploadFailed)),
+                              if (files.isEmpty) return;
+                              setModal(() => uploading = true);
+                              try {
+                                final urls = await uploader.uploadMany(
+                                  files: files.take(remaining).toList(),
+                                  folder: 'vendors/portfolio',
                                 );
+                                final merged = Vendor.cappedPhotoUrls(
+                                  photoUrls,
+                                  urls,
+                                );
+                                setModal(() {
+                                  photoUrls
+                                    ..clear()
+                                    ..addAll(merged);
+                                  uploading = false;
+                                });
+                              } catch (_) {
+                                setModal(() => uploading = false);
+                                if (ctx.mounted) {
+                                  ScaffoldMessenger.of(ctx).showSnackBar(
+                                    SnackBar(
+                                      content: Text(l10n.imageUploadFailed),
+                                    ),
+                                  );
+                                }
                               }
-                            }
-                          },
+                            },
                     icon: const Icon(Icons.photo_library_outlined),
                     label: Text('Add previous work photos / የቀድሞ ስራ ፎቶዎች'),
                   ),
@@ -603,8 +678,9 @@ Future<void> _showCreateProfileSheet(
                                 top: 2,
                                 right: 2,
                                 child: GestureDetector(
-                                  onTap: () =>
-                                      setModal(() => photoUrls.removeAt(i)),
+                                  onTap:
+                                      () =>
+                                          setModal(() => photoUrls.removeAt(i)),
                                   child: Container(
                                     decoration: const BoxDecoration(
                                       color: Colors.black54,
@@ -634,41 +710,56 @@ Future<void> _showCreateProfileSheet(
                     ),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: uploading
-                        ? null
-                        : () async {
-                            if (nameCtrl.text.trim().isEmpty) return;
-                            final min = double.tryParse(
-                              minCtrl.text.trim().replaceAll(',', ''),
-                            );
-                            final max = double.tryParse(
-                              maxCtrl.text.trim().replaceAll(',', ''),
-                            );
-                            final vendor = await ref
-                                .read(
-                                    vendorDashboardControllerProvider.notifier)
-                                .createProfile(
-                                  businessName: nameCtrl.text,
-                                  category: category,
-                                  city: city,
-                                  description: descCtrl.text,
-                                  phone: phoneCtrl.text,
-                                  address: addressCtrl.text,
-                                  tiktokUrl: tiktokCtrl.text,
-                                  instagramUrl: instagramCtrl.text,
-                                  facebookUrl: facebookCtrl.text,
-                                  minPriceEtb: min,
-                                  maxPriceEtb: max,
-                                  photoUrls: List<String>.from(photoUrls),
+                    onPressed:
+                        uploading
+                            ? null
+                            : () async {
+                              if (nameCtrl.text.trim().isEmpty) return;
+                              if (category == VendorCategory.churchReligious &&
+                                  religion == null) {
+                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      l10n.validationReligionRequired,
+                                    ),
+                                  ),
                                 );
-                            if (ctx.mounted) Navigator.pop(ctx);
-                            if (vendor != null && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                    content: Text(l10n.vendorProfileCreated)),
+                                return;
+                              }
+                              final min = double.tryParse(
+                                minCtrl.text.trim().replaceAll(',', ''),
                               );
-                            }
-                          },
+                              final max = double.tryParse(
+                                maxCtrl.text.trim().replaceAll(',', ''),
+                              );
+                              final vendor = await ref
+                                  .read(
+                                    vendorDashboardControllerProvider.notifier,
+                                  )
+                                  .createProfile(
+                                    businessName: nameCtrl.text,
+                                    category: category,
+                                    religion: religion,
+                                    city: city,
+                                    description: descCtrl.text,
+                                    phone: phoneCtrl.text,
+                                    address: addressCtrl.text,
+                                    tiktokUrl: tiktokCtrl.text,
+                                    instagramUrl: instagramCtrl.text,
+                                    facebookUrl: facebookCtrl.text,
+                                    minPriceEtb: min,
+                                    maxPriceEtb: max,
+                                    photoUrls: List<String>.from(photoUrls),
+                                  );
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              if (vendor != null && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(l10n.vendorProfileCreated),
+                                  ),
+                                );
+                              }
+                            },
                     child: Text(l10n.vendorSaveProfile),
                   ),
                 ],
@@ -692,14 +783,18 @@ Future<void> _showEditProfileSheet(
   final phoneCtrl = TextEditingController(text: existing.phone ?? '');
   final addressCtrl = TextEditingController(text: existing.address ?? '');
   final tiktokCtrl = TextEditingController(text: existing.tiktokUrl ?? '');
-  final instagramCtrl =
-      TextEditingController(text: existing.instagramUrl ?? '');
+  final instagramCtrl = TextEditingController(
+    text: existing.instagramUrl ?? '',
+  );
   final facebookCtrl = TextEditingController(text: existing.facebookUrl ?? '');
-  final minCtrl =
-      TextEditingController(text: existing.minPriceEtb?.toString() ?? '');
-  final maxCtrl =
-      TextEditingController(text: existing.maxPriceEtb?.toString() ?? '');
+  final minCtrl = TextEditingController(
+    text: existing.minPriceEtb?.toString() ?? '',
+  );
+  final maxCtrl = TextEditingController(
+    text: existing.maxPriceEtb?.toString() ?? '',
+  );
   var category = existing.category;
+  var religion = existing.religion;
   var city = existing.city;
   // The saved city may no longer be in the list; keep it selectable.
   final cities = <String>[
@@ -728,37 +823,77 @@ Future<void> _showEditProfileSheet(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(l10n.vendorEditProfile,
-                      style: Theme.of(ctx).textTheme.titleLarge),
+                  Text(
+                    l10n.vendorEditProfile,
+                    style: Theme.of(ctx).textTheme.titleLarge,
+                  ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: nameCtrl,
-                    decoration:
-                        InputDecoration(labelText: l10n.vendorBusinessName),
+                    decoration: InputDecoration(
+                      labelText: l10n.vendorBusinessName,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<VendorCategory>(
                     value: category,
                     decoration: InputDecoration(labelText: 'Category / ምድብ'),
-                    items: VendorCategory.values
-                        .map(
-                          (c) => DropdownMenuItem(
-                            value: c,
-                            child: Text(_cat(l10n, c)),
-                          ),
-                        )
-                        .toList(),
+                    items:
+                        VendorCategory.values
+                            .map(
+                              (c) => DropdownMenuItem(
+                                value: c,
+                                child: Text(_cat(l10n, c)),
+                              ),
+                            )
+                            .toList(),
                     onChanged: (v) {
-                      if (v != null) setModal(() => category = v);
+                      if (v != null) {
+                        setModal(() {
+                          category = v;
+                          if (category != VendorCategory.churchReligious) {
+                            religion = null;
+                          }
+                        });
+                      }
                     },
                   ),
+                  if (category == VendorCategory.churchReligious) ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<Religion>(
+                      value: religion,
+                      decoration: InputDecoration(labelText: l10n.religion),
+                      items: [
+                        DropdownMenuItem(
+                          value: Religion.orthodox,
+                          child: Text(l10n.religionOrthodox),
+                        ),
+                        DropdownMenuItem(
+                          value: Religion.protestant,
+                          child: Text(l10n.religionProtestant),
+                        ),
+                        DropdownMenuItem(
+                          value: Religion.islamic,
+                          child: Text(l10n.religionIslamic),
+                        ),
+                        DropdownMenuItem(
+                          value: Religion.other,
+                          child: Text(l10n.religionOther),
+                        ),
+                      ],
+                      onChanged: (v) => setModal(() => religion = v),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     value: city,
                     decoration: InputDecoration(labelText: l10n.city),
-                    items: cities
-                        .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                        .toList(),
+                    items:
+                        cities
+                            .map(
+                              (c) => DropdownMenuItem(value: c, child: Text(c)),
+                            )
+                            .toList(),
                     onChanged: (v) {
                       if (v != null) setModal(() => city = v);
                     },
@@ -767,8 +902,9 @@ Future<void> _showEditProfileSheet(
                   TextField(
                     controller: descCtrl,
                     maxLines: 3,
-                    decoration:
-                        InputDecoration(labelText: 'Description / መግለጫ'),
+                    decoration: InputDecoration(
+                      labelText: 'Description / መግለጫ',
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -809,8 +945,9 @@ Future<void> _showEditProfileSheet(
                   const SizedBox(height: 12),
                   TextField(
                     controller: minCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                     ],
@@ -822,8 +959,9 @@ Future<void> _showEditProfileSheet(
                   const SizedBox(height: 12),
                   TextField(
                     controller: maxCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                     ],
@@ -834,40 +972,43 @@ Future<void> _showEditProfileSheet(
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    onPressed: uploading || photoUrls.length >= Vendor.maxPhotos
-                        ? null
-                        : () async {
-                            final remaining =
-                                Vendor.maxPhotos - photoUrls.length;
-                            final files =
-                                await uploader.pickMultipleImages(
-                              maxImages: remaining,
-                            );
-                            if (files.isEmpty) return;
-                            setModal(() => uploading = true);
-                            try {
-                              final urls = await uploader.uploadMany(
-                                files: files.take(remaining).toList(),
-                                folder: 'vendors/portfolio',
+                    onPressed:
+                        uploading || photoUrls.length >= Vendor.maxPhotos
+                            ? null
+                            : () async {
+                              final remaining =
+                                  Vendor.maxPhotos - photoUrls.length;
+                              final files = await uploader.pickMultipleImages(
+                                maxImages: remaining,
                               );
-                              final merged =
-                                  Vendor.cappedPhotoUrls(photoUrls, urls);
-                              setModal(() {
-                                photoUrls
-                                  ..clear()
-                                  ..addAll(merged);
-                                uploading = false;
-                              });
-                            } catch (_) {
-                              setModal(() => uploading = false);
-                              if (ctx.mounted) {
-                                ScaffoldMessenger.of(ctx).showSnackBar(
-                                  SnackBar(
-                                      content: Text(l10n.imageUploadFailed)),
+                              if (files.isEmpty) return;
+                              setModal(() => uploading = true);
+                              try {
+                                final urls = await uploader.uploadMany(
+                                  files: files.take(remaining).toList(),
+                                  folder: 'vendors/portfolio',
                                 );
+                                final merged = Vendor.cappedPhotoUrls(
+                                  photoUrls,
+                                  urls,
+                                );
+                                setModal(() {
+                                  photoUrls
+                                    ..clear()
+                                    ..addAll(merged);
+                                  uploading = false;
+                                });
+                              } catch (_) {
+                                setModal(() => uploading = false);
+                                if (ctx.mounted) {
+                                  ScaffoldMessenger.of(ctx).showSnackBar(
+                                    SnackBar(
+                                      content: Text(l10n.imageUploadFailed),
+                                    ),
+                                  );
+                                }
                               }
-                            }
-                          },
+                            },
                     icon: const Icon(Icons.photo_library_outlined),
                     label: Text('Add previous work photos / የቀድሞ ስራ ፎቶዎች'),
                   ),
@@ -899,8 +1040,9 @@ Future<void> _showEditProfileSheet(
                                 top: 2,
                                 right: 2,
                                 child: GestureDetector(
-                                  onTap: () =>
-                                      setModal(() => photoUrls.removeAt(i)),
+                                  onTap:
+                                      () =>
+                                          setModal(() => photoUrls.removeAt(i)),
                                   child: Container(
                                     decoration: const BoxDecoration(
                                       color: Colors.black54,
@@ -930,61 +1072,85 @@ Future<void> _showEditProfileSheet(
                     ),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: uploading
-                        ? null
-                        : () async {
-                            if (nameCtrl.text.trim().isEmpty) return;
-                            final min = double.tryParse(
-                              minCtrl.text.trim().replaceAll(',', ''),
-                            );
-                            final max = double.tryParse(
-                              maxCtrl.text.trim().replaceAll(',', ''),
-                            );
-                            final updated = Vendor(
-                              id: existing.id,
-                              businessName: nameCtrl.text,
-                              category: category,
-                              city: city,
-                              description: descCtrl.text.trim().isEmpty
-                                  ? null
-                                  : descCtrl.text.trim(),
-                              address: addressCtrl.text.trim().isEmpty
-                                  ? null
-                                  : addressCtrl.text.trim(),
-                              phone: phoneCtrl.text.trim().isEmpty
-                                  ? null
-                                  : phoneCtrl.text.trim(),
-                              email: existing.email,
-                              tiktokUrl: tiktokCtrl.text.trim().isEmpty
-                                  ? null
-                                  : tiktokCtrl.text.trim(),
-                              instagramUrl: instagramCtrl.text.trim().isEmpty
-                                  ? null
-                                  : instagramCtrl.text.trim(),
-                              facebookUrl: facebookCtrl.text.trim().isEmpty
-                                  ? null
-                                  : facebookCtrl.text.trim(),
-                              photoUrls: List<String>.from(photoUrls),
-                              minPriceEtb: min,
-                              maxPriceEtb: max,
-                              rating: existing.rating,
-                              reviewCount: existing.reviewCount,
-                              isVerified: existing.isVerified,
-                              ownerId: existing.ownerId,
-                              createdAt: existing.createdAt,
-                            );
-                            final ok = await ref
-                                .read(
-                                    vendorDashboardControllerProvider.notifier)
-                                .updateProfile(updated);
-                            if (ctx.mounted) Navigator.pop(ctx);
-                            if (ok && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                    content: Text(l10n.vendorProfileUpdated)),
+                    onPressed:
+                        uploading
+                            ? null
+                            : () async {
+                              if (nameCtrl.text.trim().isEmpty) return;
+                              if (category == VendorCategory.churchReligious &&
+                                  religion == null) {
+                                ScaffoldMessenger.of(ctx).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      l10n.validationReligionRequired,
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+                              final min = double.tryParse(
+                                minCtrl.text.trim().replaceAll(',', ''),
                               );
-                            }
-                          },
+                              final max = double.tryParse(
+                                maxCtrl.text.trim().replaceAll(',', ''),
+                              );
+                              final updated = Vendor(
+                                id: existing.id,
+                                businessName: nameCtrl.text,
+                                category: category,
+                                religion:
+                                    category == VendorCategory.churchReligious
+                                        ? religion
+                                        : null,
+                                city: city,
+                                description:
+                                    descCtrl.text.trim().isEmpty
+                                        ? null
+                                        : descCtrl.text.trim(),
+                                address:
+                                    addressCtrl.text.trim().isEmpty
+                                        ? null
+                                        : addressCtrl.text.trim(),
+                                phone:
+                                    phoneCtrl.text.trim().isEmpty
+                                        ? null
+                                        : phoneCtrl.text.trim(),
+                                email: existing.email,
+                                tiktokUrl:
+                                    tiktokCtrl.text.trim().isEmpty
+                                        ? null
+                                        : tiktokCtrl.text.trim(),
+                                instagramUrl:
+                                    instagramCtrl.text.trim().isEmpty
+                                        ? null
+                                        : instagramCtrl.text.trim(),
+                                facebookUrl:
+                                    facebookCtrl.text.trim().isEmpty
+                                        ? null
+                                        : facebookCtrl.text.trim(),
+                                photoUrls: List<String>.from(photoUrls),
+                                minPriceEtb: min,
+                                maxPriceEtb: max,
+                                rating: existing.rating,
+                                reviewCount: existing.reviewCount,
+                                isVerified: existing.isVerified,
+                                ownerId: existing.ownerId,
+                                createdAt: existing.createdAt,
+                              );
+                              final ok = await ref
+                                  .read(
+                                    vendorDashboardControllerProvider.notifier,
+                                  )
+                                  .updateProfile(updated);
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              if (ok && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(l10n.vendorProfileUpdated),
+                                  ),
+                                );
+                              }
+                            },
                     child: Text(l10n.vendorSaveProfile),
                   ),
                 ],
@@ -1003,6 +1169,8 @@ String _cat(AppLocalizations l10n, VendorCategory c) {
       return l10n.vendorCatHotels;
     case VendorCategory.weddingHalls:
       return l10n.vendorCatWeddingHalls;
+    case VendorCategory.churchReligious:
+      return l10n.weddingTypeChurch;
     case VendorCategory.decorations:
       return l10n.vendorCatDecorations;
     case VendorCategory.photography:

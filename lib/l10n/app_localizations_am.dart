@@ -1693,4 +1693,10 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get supportSubtitle => 'ማንኛውንም ጥያቄዎን በቴሌግራም ይጠይቁ';
+
+  @override
+  String get serviceFree => 'ነጻ';
+
+  @override
+  String get serviceFreeOption => 'ነጻ አገልግሎት';
 }

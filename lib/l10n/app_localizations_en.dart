@@ -1711,4 +1711,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get supportSubtitle => 'Ask anything on Telegram';
+
+  @override
+  String get serviceFree => 'Free';
+
+  @override
+  String get serviceFreeOption => 'Free service';
 }

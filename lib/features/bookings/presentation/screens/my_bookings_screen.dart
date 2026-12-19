@@ -102,15 +102,23 @@ class MyBookingsScreen extends ConsumerWidget {
                       );
                   if (!context.mounted) return;
                   if (!ok) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l10n.errorGeneric)),
-                    );
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text(l10n.errorGeneric)));
                     return;
                   }
-                  if (agreement == AgreementStatus.agreed) {
+                  // Free bookings (church ceremony) never ask for
+                  // payment: Agreed just marks the agreement.
+                  if (agreement == AgreementStatus.agreed && !b.isFree) {
                     final payNow = await _showPayNowDialog(context, l10n);
                     if (payNow == true && context.mounted) {
-                      context.pushNamed('payments');
+                      // Carry the booking over: Payments opens the
+                      // record-payment sheet already filled with
+                      // this vendor and booking.
+                      context.pushNamed(
+                        'payments',
+                        extra: {'vendorId': b.vendorId, 'bookingId': b.id},
+                      );
                     }
                   }
                 },
@@ -201,7 +209,8 @@ class VendorBookingsScreen extends ConsumerWidget {
                 onAddPayment:
                     (b.status == BookingStatus.accepted ||
                                 b.status == BookingStatus.completed) &&
-                            b.agreementStatus != AgreementStatus.notAgreed
+                            b.agreementStatus != AgreementStatus.notAgreed &&
+                            !b.isFree
                         ? () => _showRecordPaymentSheet(
                           context,
                           ref,
@@ -359,7 +368,15 @@ class _BookingCard extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-            if (booking.targetPriceEtb != null)
+            if (booking.isFree)
+              Text(
+                l10n.serviceFree,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              )
+            else if (booking.targetPriceEtb != null)
               Text(
                 currency.format(booking.targetPriceEtb),
                 style: theme.textTheme.titleSmall,
@@ -369,10 +386,7 @@ class _BookingCard extends StatelessWidget {
               Text('${l10n.bookingNotes}: ${booking.notes}'),
             if (showAgreementRow) ...[
               const SizedBox(height: 8),
-              Text(
-                l10n.bookingAgreementHint,
-                style: theme.textTheme.bodySmall,
-              ),
+              Text(l10n.bookingAgreementHint, style: theme.textTheme.bodySmall),
               const SizedBox(height: 4),
               Row(
                 children: [
@@ -454,10 +468,7 @@ class _BookingCard extends StatelessWidget {
 
 /// After the couple taps Agreed: pay now (opens Payments) or later
 /// (stays on My Bookings with the booking marked agreed).
-Future<bool?> _showPayNowDialog(
-  BuildContext context,
-  AppLocalizations l10n,
-) {
+Future<bool?> _showPayNowDialog(BuildContext context, AppLocalizations l10n) {
   return showDialog<bool>(
     context: context,
     builder:

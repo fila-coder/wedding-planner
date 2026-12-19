@@ -19,6 +19,7 @@ class Booking {
     this.packageId,
     this.packageName,
     this.priceEtb,
+    this.isFree = false,
     this.agreedPriceEtb,
     this.notes,
     this.vendorMessage,
@@ -47,6 +48,11 @@ class Booking {
   final String? packageId;
   final String? packageName;
   final double? priceEtb;
+
+  /// Booked from a free service (for example a church ceremony
+  /// offered free). No payment is ever recorded for this booking:
+  /// no Pay now popup, no payment dropdown entry, no summary.
+  final bool isFree;
 
   /// Price the couple and vendor agreed after talking (call, workshop
   /// visit), which may be lower or higher than the listed [priceEtb].
@@ -80,6 +86,7 @@ class Booking {
     'packageId': packageId,
     'packageName': packageName,
     'priceEtb': priceEtb,
+    'isFree': isFree,
     'agreedPriceEtb': agreedPriceEtb,
     'notes': notes,
     'vendorMessage': vendorMessage,
@@ -110,6 +117,7 @@ class Booking {
       packageId: map['packageId'] as String?,
       packageName: map['packageName'] as String?,
       priceEtb: (map['priceEtb'] as num?)?.toDouble(),
+      isFree: map['isFree'] as bool? ?? false,
       agreedPriceEtb: (map['agreedPriceEtb'] as num?)?.toDouble(),
       notes: map['notes'] as String?,
       vendorMessage: map['vendorMessage'] as String?,
@@ -147,6 +155,7 @@ class Booking {
       packageId: packageId,
       packageName: packageName,
       priceEtb: priceEtb,
+      isFree: isFree,
       agreedPriceEtb: agreedPriceEtb ?? this.agreedPriceEtb,
       notes: notes,
       vendorMessage: vendorMessage ?? this.vendorMessage,

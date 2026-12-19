@@ -683,5 +683,7 @@
   "taskCatMusic": "Music / DJ",
   "agreedPriceNotSaved": "Payment saved, but the agreed price did not save. Make sure the Firestore rules are published.",
   "supportTitle": "Support chat",
-  "supportSubtitle": "Ask anything on Telegram"
+  "supportSubtitle": "Ask anything on Telegram",
+  "serviceFree": "Free",
+  "serviceFreeOption": "Free service"
 }

@@ -1,3 +1,4 @@
+import '../../../wedding/domain/models/religion.dart';
 import 'vendor_category.dart';
 
 /// Vendor listing model for the marketplace (Module 6).
@@ -7,6 +8,7 @@ class Vendor {
     required this.id,
     required this.businessName,
     required this.category,
+    this.religion,
     required this.city,
     this.description,
     this.address,
@@ -30,6 +32,12 @@ class Vendor {
   final String id;
   final String businessName;
   final VendorCategory category;
+
+  /// For church/religious vendors: which religion they serve
+  /// (Orthodox church, mosque, Protestant church...). Null for
+  /// every other category. Couples with a religious wedding only
+  /// see churches of their own religion in the marketplace.
+  final Religion? religion;
   final String city;
   final String? description;
   final String? address;
@@ -75,31 +83,30 @@ class Vendor {
     List<String> added,
   ) {
     final merged = [...existing, ...added];
-    return merged.length <= maxPhotos
-        ? merged
-        : merged.sublist(0, maxPhotos);
+    return merged.length <= maxPhotos ? merged : merged.sublist(0, maxPhotos);
   }
 
   Map<String, dynamic> toMap() => {
-        'businessName': businessName,
-        'category': category.firestoreValue,
-        'city': city,
-        'description': description,
-        'address': address,
-        'phone': phone,
-        'email': email,
-        'tiktokUrl': tiktokUrl,
-        'instagramUrl': instagramUrl,
-        'facebookUrl': facebookUrl,
-        'photoUrls': photoUrls,
-        'minPriceEtb': minPriceEtb,
-        'maxPriceEtb': maxPriceEtb,
-        'rating': rating,
-        'reviewCount': reviewCount,
-        'isVerified': isVerified,
-        'ownerId': ownerId,
-        'createdAt': createdAt?.toIso8601String(),
-      };
+    'businessName': businessName,
+    'category': category.firestoreValue,
+    'religion': religion?.firestoreValue,
+    'city': city,
+    'description': description,
+    'address': address,
+    'phone': phone,
+    'email': email,
+    'tiktokUrl': tiktokUrl,
+    'instagramUrl': instagramUrl,
+    'facebookUrl': facebookUrl,
+    'photoUrls': photoUrls,
+    'minPriceEtb': minPriceEtb,
+    'maxPriceEtb': maxPriceEtb,
+    'rating': rating,
+    'reviewCount': reviewCount,
+    'isVerified': isVerified,
+    'ownerId': ownerId,
+    'createdAt': createdAt?.toIso8601String(),
+  };
 
   factory Vendor.fromMap(String id, Map<String, dynamic> map) {
     final photos = map['photoUrls'];
@@ -107,6 +114,7 @@ class Vendor {
       id: id,
       businessName: map['businessName'] as String? ?? '',
       category: VendorCategory.fromString(map['category'] as String?),
+      religion: Religion.fromString(map['religion'] as String?),
       city: map['city'] as String? ?? '',
       description: map['description'] as String?,
       address: map['address'] as String?,
@@ -115,21 +123,22 @@ class Vendor {
       tiktokUrl: map['tiktokUrl'] as String?,
       instagramUrl: map['instagramUrl'] as String?,
       facebookUrl: map['facebookUrl'] as String?,
-      photoUrls: photos is List
-          ? photos.map((e) => e.toString()).toList()
-          : const [],
+      photoUrls:
+          photos is List ? photos.map((e) => e.toString()).toList() : const [],
       minPriceEtb: (map['minPriceEtb'] as num?)?.toDouble(),
       maxPriceEtb: (map['maxPriceEtb'] as num?)?.toDouble(),
       rating: (map['rating'] as num?)?.toDouble(),
       reviewCount: (map['reviewCount'] as num?)?.toInt() ?? 0,
       isVerified: map['isVerified'] as bool? ?? false,
       ownerId: map['ownerId'] as String?,
-      createdAt: map['createdAt'] != null
-          ? DateTime.tryParse(map['createdAt'] as String)
-          : null,
-      subscriptionValidUntil: map['subscriptionValidUntil'] != null
-          ? DateTime.tryParse(map['subscriptionValidUntil'] as String)
-          : null,
+      createdAt:
+          map['createdAt'] != null
+              ? DateTime.tryParse(map['createdAt'] as String)
+              : null,
+      subscriptionValidUntil:
+          map['subscriptionValidUntil'] != null
+              ? DateTime.tryParse(map['subscriptionValidUntil'] as String)
+              : null,
     );
   }
 
@@ -137,6 +146,7 @@ class Vendor {
     String? id,
     String? businessName,
     VendorCategory? category,
+    Religion? religion,
     String? city,
     String? description,
     String? address,
@@ -160,6 +170,7 @@ class Vendor {
       id: id ?? this.id,
       businessName: businessName ?? this.businessName,
       category: category ?? this.category,
+      religion: religion ?? this.religion,
       city: city ?? this.city,
       description: description ?? this.description,
       address: address ?? this.address,

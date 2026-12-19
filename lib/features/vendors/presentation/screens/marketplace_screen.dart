@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/constants/ethiopian_cities.dart';
+import '../../../wedding/domain/models/religion.dart';
+import '../../../wedding/domain/models/wedding_type.dart';
+import '../../../wedding/presentation/providers/wedding_provider.dart';
 import '../../domain/models/vendor.dart';
 import '../../domain/models/vendor_category.dart';
 import '../providers/vendor_provider.dart';
@@ -32,6 +35,7 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
     final theme = Theme.of(context);
     final filters = ref.watch(marketplaceFilterProvider);
     final vendorsAsync = ref.watch(vendorsListProvider);
+    final wedding = ref.watch(currentWeddingProvider).valueOrNull;
     final currency = NumberFormat.currency(
       locale: 'en_ET',
       symbol: 'ETB ',
@@ -57,18 +61,19 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
               decoration: InputDecoration(
                 hintText: l10n.marketplaceSearchHint,
                 prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          ref
-                              .read(marketplaceFilterProvider.notifier)
-                              .setSearch(null);
-                          setState(() {});
-                        },
-                      )
-                    : null,
+                suffixIcon:
+                    _searchController.text.isNotEmpty
+                        ? IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: () {
+                            _searchController.clear();
+                            ref
+                                .read(marketplaceFilterProvider.notifier)
+                                .setSearch(null);
+                            setState(() {});
+                          },
+                        )
+                        : null,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -119,17 +124,20 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: DropdownButtonFormField<String>(
-              value: filters.city != null &&
-                      EthiopianCities.all.contains(filters.city)
-                  ? filters.city
-                  : null,
+              value:
+                  filters.city != null &&
+                          EthiopianCities.all.contains(filters.city)
+                      ? filters.city
+                      : null,
               decoration: InputDecoration(
                 labelText: l10n.city,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
               ),
               items: [
                 DropdownMenuItem(
@@ -148,23 +156,47 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
           Expanded(
             child: vendorsAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, __) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(l10n.marketplaceLoadError, textAlign: TextAlign.center),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                        onPressed: () => ref.invalidate(vendorsListProvider),
-                        child: Text(l10n.retry),
+              error:
+                  (_, __) => Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            l10n.marketplaceLoadError,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed:
+                                () => ref.invalidate(vendorsListProvider),
+                            child: Text(l10n.retry),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-              data: (vendors) {
+              data: (allVendors) {
+                // A couple with a religious wedding sees only the
+                // churches/mosques of their own religion. Other
+                // categories are untouched, and couples without a
+                // religious wedding see every religious vendor.
+                final coupleReligion =
+                    wedding?.weddingType == WeddingType.churchReligious
+                        ? wedding?.religion
+                        : null;
+                final vendors =
+                    coupleReligion == null
+                        ? allVendors
+                        : allVendors
+                            .where(
+                              (v) =>
+                                  v.category !=
+                                      VendorCategory.churchReligious ||
+                                  v.religion == coupleReligion,
+                            )
+                            .toList();
                 if (vendors.isEmpty) {
                   return Center(
                     child: Padding(
@@ -188,10 +220,11 @@ class _MarketplaceScreenState extends ConsumerState<MarketplaceScreen> {
                       vendor: v,
                       l10n: l10n,
                       currency: currency,
-                      onTap: () => context.pushNamed(
-                        'vendorDetail',
-                        pathParameters: {'vendorId': v.id},
-                      ),
+                      onTap:
+                          () => context.pushNamed(
+                            'vendorDetail',
+                            pathParameters: {'vendorId': v.id},
+                          ),
                     );
                   },
                 );
@@ -225,7 +258,8 @@ class _VendorCard extends StatelessWidget {
       priceText =
           '${currency.format(vendor.minPriceEtb)} – ${currency.format(vendor.maxPriceEtb)}';
     } else if (vendor.minPriceEtb != null) {
-      priceText = '${l10n.marketplaceFromPrice} ${currency.format(vendor.minPriceEtb)}';
+      priceText =
+          '${l10n.marketplaceFromPrice} ${currency.format(vendor.minPriceEtb)}';
     }
 
     return Card(
@@ -264,7 +298,9 @@ class _VendorCard extends StatelessWidget {
           children: [
             const SizedBox(height: 4),
             Text(
-              '${_categoryLabel(l10n, vendor.category)} · ${vendor.city}',
+              '${_categoryLabel(l10n, vendor.category)}'
+              '${vendor.religion != null ? ' · ${_religionLabel(l10n, vendor.religion!)}' : ''}'
+              ' · ${vendor.city}',
               style: theme.textTheme.bodySmall,
             ),
             if (priceText != null) ...[
@@ -287,12 +323,27 @@ class _VendorCard extends StatelessWidget {
   }
 }
 
+String _religionLabel(AppLocalizations l10n, Religion r) {
+  switch (r) {
+    case Religion.orthodox:
+      return l10n.religionOrthodox;
+    case Religion.protestant:
+      return l10n.religionProtestant;
+    case Religion.islamic:
+      return l10n.religionIslamic;
+    case Religion.other:
+      return l10n.religionOther;
+  }
+}
+
 String _categoryLabel(AppLocalizations l10n, VendorCategory c) {
   switch (c) {
     case VendorCategory.hotels:
       return l10n.vendorCatHotels;
     case VendorCategory.weddingHalls:
       return l10n.vendorCatWeddingHalls;
+    case VendorCategory.churchReligious:
+      return l10n.weddingTypeChurch;
     case VendorCategory.decorations:
       return l10n.vendorCatDecorations;
     case VendorCategory.photography:

@@ -93,6 +93,7 @@ class BookingController extends Notifier<BookingActionState> {
     String? packageId,
     String? packageName,
     double? priceEtb,
+    bool isFree = false,
     String? notes,
   }) async {
     state = state.copyWith(
@@ -132,7 +133,8 @@ class BookingController extends Notifier<BookingActionState> {
           serviceName: serviceName,
           packageId: packageId,
           packageName: packageName,
-          priceEtb: priceEtb,
+          priceEtb: isFree ? null : priceEtb,
+          isFree: isFree,
           notes: notes,
         ),
       );

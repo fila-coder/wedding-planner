@@ -91,29 +91,45 @@ class AdminDashboardScreen extends ConsumerWidget {
           statsAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (_, __) => Text(l10n.adminStatsError),
-            data: (s) => Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Wrap(
-                  spacing: 16,
-                  runSpacing: 12,
-                  children: [
-                    _Stat(l10n.adminStatUsers, '${s.userCount}'),
-                    _Stat(l10n.adminStatCouples, '${s.coupleCount}'),
-                    _Stat(l10n.adminStatVendorUsers, '${s.vendorUserCount}'),
-                    _Stat(l10n.adminStatVendorProfiles, '${s.vendorProfileCount}'),
-                    _Stat(l10n.adminStatVerified, '${s.verifiedVendorCount}'),
-                    _Stat(l10n.adminStatBookings, '${s.bookingCount}'),
-                    _Stat(l10n.adminStatPendingBookings, '${s.pendingBookingCount}'),
-                    _Stat(l10n.adminStatPayments, '${s.completedPaymentCount}'),
-                    _Stat(
-                      l10n.adminStatEarnings,
-                      currency.format(s.platformEarningsEtb),
+            data:
+                (s) => Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Wrap(
+                      spacing: 16,
+                      runSpacing: 12,
+                      children: [
+                        _Stat(l10n.adminStatUsers, '${s.userCount}'),
+                        _Stat(l10n.adminStatCouples, '${s.coupleCount}'),
+                        _Stat(
+                          l10n.adminStatVendorUsers,
+                          '${s.vendorUserCount}',
+                        ),
+                        _Stat(
+                          l10n.adminStatVendorProfiles,
+                          '${s.vendorProfileCount}',
+                        ),
+                        _Stat(
+                          l10n.adminStatVerified,
+                          '${s.verifiedVendorCount}',
+                        ),
+                        _Stat(l10n.adminStatBookings, '${s.bookingCount}'),
+                        _Stat(
+                          l10n.adminStatPendingBookings,
+                          '${s.pendingBookingCount}',
+                        ),
+                        _Stat(
+                          l10n.adminStatPayments,
+                          '${s.completedPaymentCount}',
+                        ),
+                        _Stat(
+                          l10n.adminStatEarnings,
+                          currency.format(s.platformEarningsEtb),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
           ),
           const SizedBox(height: 16),
           Text(
@@ -151,25 +167,29 @@ class AdminDashboardScreen extends ConsumerWidget {
                 return Text(l10n.adminNoVendors);
               }
               return Column(
-                children: vendors
-                    .map(
-                      (v) => _VendorAdminTile(
-                        vendor: v,
-                        l10n: l10n,
-                        isLoading: action.isLoading,
-                        onToggleVerify: () {
-                          ref.read(adminControllerProvider.notifier).setVendorVerified(
-                                vendorId: v.id,
-                                isVerified: !v.isVerified,
-                              );
-                        },
-                        onOpen: () => context.pushNamed(
-                          'vendorDetail',
-                          pathParameters: {'vendorId': v.id},
-                        ),
-                      ),
-                    )
-                    .toList(),
+                children:
+                    vendors
+                        .map(
+                          (v) => _VendorAdminTile(
+                            vendor: v,
+                            l10n: l10n,
+                            isLoading: action.isLoading,
+                            onToggleVerify: () {
+                              ref
+                                  .read(adminControllerProvider.notifier)
+                                  .setVendorVerified(
+                                    vendorId: v.id,
+                                    isVerified: !v.isVerified,
+                                  );
+                            },
+                            onOpen:
+                                () => context.pushNamed(
+                                  'vendorDetail',
+                                  pathParameters: {'vendorId': v.id},
+                                ),
+                          ),
+                        )
+                        .toList(),
               );
             },
           ),
@@ -189,21 +209,21 @@ class AdminDashboardScreen extends ConsumerWidget {
                 return Text(l10n.adminNoUsers);
               }
               return Column(
-                children: users
-                    .map(
-                      (u) => _UserAdminTile(
-                        user: u,
-                        l10n: l10n,
-                        isLoading: action.isLoading,
-                        onRoleChanged: (role) {
-                          ref.read(adminControllerProvider.notifier).updateUserRole(
-                                uid: u.uid,
-                                role: role,
-                              );
-                        },
-                      ),
-                    )
-                    .toList(),
+                children:
+                    users
+                        .map(
+                          (u) => _UserAdminTile(
+                            user: u,
+                            l10n: l10n,
+                            isLoading: action.isLoading,
+                            onRoleChanged: (role) {
+                              ref
+                                  .read(adminControllerProvider.notifier)
+                                  .updateUserRole(uid: u.uid, role: role);
+                            },
+                          ),
+                        )
+                        .toList(),
               );
             },
           ),
@@ -250,7 +270,11 @@ class _Stat extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           ),
-          Text(label, style: theme.textTheme.bodySmall, textAlign: TextAlign.center),
+          Text(
+            label,
+            style: theme.textTheme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
@@ -286,23 +310,20 @@ class _VendorAdminTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              tooltip: vendor.isVerified
-                  ? l10n.adminUnverifyVendor
-                  : l10n.adminVerifyVendor,
+              tooltip:
+                  vendor.isVerified
+                      ? l10n.adminUnverifyVendor
+                      : l10n.adminVerifyVendor,
               onPressed: isLoading ? null : onToggleVerify,
               icon: Icon(
-                vendor.isVerified
-                    ? Icons.verified
-                    : Icons.verified_outlined,
-                color: vendor.isVerified
-                    ? Theme.of(context).colorScheme.primary
-                    : null,
+                vendor.isVerified ? Icons.verified : Icons.verified_outlined,
+                color:
+                    vendor.isVerified
+                        ? Theme.of(context).colorScheme.primary
+                        : null,
               ),
             ),
-            IconButton(
-              icon: const Icon(Icons.open_in_new),
-              onPressed: onOpen,
-            ),
+            IconButton(icon: const Icon(Icons.open_in_new), onPressed: onOpen),
           ],
         ),
       ),
@@ -333,19 +354,21 @@ class _UserAdminTile extends StatelessWidget {
         trailing: DropdownButton<UserRole>(
           value: user.role,
           underline: const SizedBox.shrink(),
-          onChanged: isLoading
-              ? null
-              : (role) {
-                  if (role != null) onRoleChanged(role);
-                },
-          items: UserRole.values
-              .map(
-                (r) => DropdownMenuItem(
-                  value: r,
-                  child: Text(_roleLabel(l10n, r)),
-                ),
-              )
-              .toList(),
+          onChanged:
+              isLoading
+                  ? null
+                  : (role) {
+                    if (role != null) onRoleChanged(role);
+                  },
+          items:
+              UserRole.values
+                  .map(
+                    (r) => DropdownMenuItem(
+                      value: r,
+                      child: Text(_roleLabel(l10n, r)),
+                    ),
+                  )
+                  .toList(),
         ),
       ),
     );
@@ -369,6 +392,8 @@ String _cat(AppLocalizations l10n, VendorCategory c) {
       return l10n.vendorCatHotels;
     case VendorCategory.weddingHalls:
       return l10n.vendorCatWeddingHalls;
+    case VendorCategory.churchReligious:
+      return l10n.weddingTypeChurch;
     case VendorCategory.decorations:
       return l10n.vendorCatDecorations;
     case VendorCategory.photography:
@@ -396,7 +421,6 @@ String _cat(AppLocalizations l10n, VendorCategory c) {
   }
 }
 
-
 class _CommissionEditor extends ConsumerStatefulWidget {
   const _CommissionEditor({required this.l10n, required this.isLoading});
 
@@ -423,21 +447,22 @@ class _CommissionEditorState extends ConsumerState<_CommissionEditor> {
   Widget build(BuildContext context) {
     final configAsync = ref.watch(platformConfigProvider);
     return configAsync.when(
-      loading: () => const Card(
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Center(child: CircularProgressIndicator()),
-        ),
-      ),
-      error: (_, __) => Card(
-        child: ListTile(title: Text(widget.l10n.adminStatsError)),
-      ),
+      loading:
+          () => const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          ),
+      error:
+          (_, __) =>
+              Card(child: ListTile(title: Text(widget.l10n.adminStatsError))),
       data: (config) {
         if (!_seeded) {
-          _coupleCtrl.text =
-              (config.coupleCommissionRate * 100).toStringAsFixed(1);
-          _vendorCtrl.text =
-              (config.vendorCommissionRate * 100).toStringAsFixed(1);
+          _coupleCtrl.text = (config.coupleCommissionRate * 100)
+              .toStringAsFixed(1);
+          _vendorCtrl.text = (config.vendorCommissionRate * 100)
+              .toStringAsFixed(1);
           _seeded = true;
         }
         return Card(
@@ -447,8 +472,9 @@ class _CommissionEditorState extends ConsumerState<_CommissionEditor> {
               children: [
                 TextField(
                   controller: _coupleCtrl,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: InputDecoration(
                     labelText: widget.l10n.adminCoupleCommissionPercent,
                     suffixText: '%',
@@ -457,8 +483,9 @@ class _CommissionEditorState extends ConsumerState<_CommissionEditor> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: _vendorCtrl,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: InputDecoration(
                     labelText: widget.l10n.adminVendorCommissionPercent,
                     suffixText: '%',
@@ -468,33 +495,42 @@ class _CommissionEditorState extends ConsumerState<_CommissionEditor> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton(
-                    onPressed: widget.isLoading
-                        ? null
-                        : () async {
-                            final c = double.tryParse(
-                                  _coupleCtrl.text.trim().replaceAll(',', '.'),
-                                ) ??
-                                1;
-                            final v = double.tryParse(
-                                  _vendorCtrl.text.trim().replaceAll(',', '.'),
-                                ) ??
-                                2;
-                            final ok = await ref
-                                .read(adminControllerProvider.notifier)
-                                .saveCommissionRates(
-                                  couplePercent: c,
-                                  vendorPercent: v,
-                                );
-                            if (ok && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    widget.l10n.adminCommissionSaved,
+                    onPressed:
+                        widget.isLoading
+                            ? null
+                            : () async {
+                              final c =
+                                  double.tryParse(
+                                    _coupleCtrl.text.trim().replaceAll(
+                                      ',',
+                                      '.',
+                                    ),
+                                  ) ??
+                                  1;
+                              final v =
+                                  double.tryParse(
+                                    _vendorCtrl.text.trim().replaceAll(
+                                      ',',
+                                      '.',
+                                    ),
+                                  ) ??
+                                  2;
+                              final ok = await ref
+                                  .read(adminControllerProvider.notifier)
+                                  .saveCommissionRates(
+                                    couplePercent: c,
+                                    vendorPercent: v,
+                                  );
+                              if (ok && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      widget.l10n.adminCommissionSaved,
+                                    ),
                                   ),
-                                ),
-                              );
-                            }
-                          },
+                                );
+                              }
+                            },
                     child: Text(widget.l10n.adminSaveCommission),
                   ),
                 ),
@@ -522,9 +558,8 @@ class _TemplatesSection extends ConsumerWidget {
         Align(
           alignment: Alignment.centerRight,
           child: TextButton.icon(
-            onPressed: isLoading
-                ? null
-                : () => _showTemplateSheet(context, ref, l10n),
+            onPressed:
+                isLoading ? null : () => _showTemplateSheet(context, ref, l10n),
             icon: const Icon(Icons.add),
             label: Text(l10n.adminAddTemplate),
           ),
@@ -535,29 +570,33 @@ class _TemplatesSection extends ConsumerWidget {
           data: (list) {
             if (list.isEmpty) return Text(l10n.adminNoTemplates);
             return Column(
-              children: list
-                  .map(
-                    (t) => Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        title: Text(t.title),
-                        subtitle: Text(
-                          t.bodyEn.length > 80
-                              ? '${t.bodyEn.substring(0, 80)}…'
-                              : t.bodyEn,
+              children:
+                  list
+                      .map(
+                        (t) => Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: ListTile(
+                            title: Text(t.title),
+                            subtitle: Text(
+                              t.bodyEn.length > 80
+                                  ? '${t.bodyEn.substring(0, 80)}…'
+                                  : t.bodyEn,
+                            ),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed:
+                                  isLoading
+                                      ? null
+                                      : () => ref
+                                          .read(
+                                            adminControllerProvider.notifier,
+                                          )
+                                          .deleteTemplate(t.id),
+                            ),
+                          ),
                         ),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: isLoading
-                              ? null
-                              : () => ref
-                                  .read(adminControllerProvider.notifier)
-                                  .deleteTemplate(t.id),
-                        ),
-                      ),
-                    ),
-                  )
-                  .toList(),
+                      )
+                      .toList(),
             );
           },
         ),
@@ -602,22 +641,26 @@ Future<void> _showTemplateSheet(
               const SizedBox(height: 8),
               TextField(
                 controller: enCtrl,
-                decoration:
-                    InputDecoration(labelText: l10n.adminTemplateBodyEn),
+                decoration: InputDecoration(
+                  labelText: l10n.adminTemplateBodyEn,
+                ),
                 maxLines: 3,
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: amCtrl,
-                decoration:
-                    InputDecoration(labelText: l10n.adminTemplateBodyAm),
+                decoration: InputDecoration(
+                  labelText: l10n.adminTemplateBodyAm,
+                ),
                 maxLines: 3,
               ),
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: () async {
                   if (titleCtrl.text.trim().isEmpty) return;
-                  await ref.read(adminControllerProvider.notifier).createTemplate(
+                  await ref
+                      .read(adminControllerProvider.notifier)
+                      .createTemplate(
                         title: titleCtrl.text,
                         bodyAm: amCtrl.text,
                         bodyEn: enCtrl.text,
@@ -649,44 +692,43 @@ class _ReportsSection extends ConsumerWidget {
       data: (list) {
         if (list.isEmpty) return Text(l10n.adminNoReports);
         return Column(
-          children: list
-              .map(
-                (r) => Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    title: Text(r.targetName ?? r.targetId),
-                    subtitle: Text(
-                      '${r.reason} · ${r.status.firestoreValue}',
+          children:
+              list
+                  .map(
+                    (r) => Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        title: Text(r.targetName ?? r.targetId),
+                        subtitle: Text(
+                          '${r.reason} · ${r.status.firestoreValue}',
+                        ),
+                        trailing: PopupMenuButton<ReportStatus>(
+                          enabled: !isLoading,
+                          onSelected: (s) {
+                            ref
+                                .read(adminControllerProvider.notifier)
+                                .updateReportStatus(reportId: r.id, status: s);
+                          },
+                          itemBuilder:
+                              (context) => [
+                                PopupMenuItem(
+                                  value: ReportStatus.reviewing,
+                                  child: Text(l10n.adminReportReviewing),
+                                ),
+                                PopupMenuItem(
+                                  value: ReportStatus.resolved,
+                                  child: Text(l10n.adminReportResolved),
+                                ),
+                                PopupMenuItem(
+                                  value: ReportStatus.dismissed,
+                                  child: Text(l10n.adminReportDismissed),
+                                ),
+                              ],
+                        ),
+                      ),
                     ),
-                    trailing: PopupMenuButton<ReportStatus>(
-                      enabled: !isLoading,
-                      onSelected: (s) {
-                        ref
-                            .read(adminControllerProvider.notifier)
-                            .updateReportStatus(
-                              reportId: r.id,
-                              status: s,
-                            );
-                      },
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          value: ReportStatus.reviewing,
-                          child: Text(l10n.adminReportReviewing),
-                        ),
-                        PopupMenuItem(
-                          value: ReportStatus.resolved,
-                          child: Text(l10n.adminReportResolved),
-                        ),
-                        PopupMenuItem(
-                          value: ReportStatus.dismissed,
-                          child: Text(l10n.adminReportDismissed),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              )
-              .toList(),
+                  )
+                  .toList(),
         );
       },
     );

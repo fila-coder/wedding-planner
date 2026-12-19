@@ -19,6 +19,7 @@ import '../../domain/models/vendor_service.dart';
 import '../../../admin/presentation/providers/admin_provider.dart';
 import '../providers/vendor_provider.dart';
 import '../../../bookings/domain/models/booking_status.dart';
+import '../../../wedding/domain/models/religion.dart';
 import '../../../bookings/presentation/providers/booking_provider.dart';
 import 'package:wedding_planner_ethiopia/l10n/app_localizations.dart';
 
@@ -86,20 +87,21 @@ class VendorDetailScreen extends ConsumerWidget {
           // vendor. Everyone else sees a hint instead.
           final currentUser = ref.watch(currentUserProvider);
           final isAdmin = currentUser?.role == UserRole.admin;
-          final myVendorBookings = (ref
-                      .watch(coupleBookingsProvider)
-                      .valueOrNull ??
-                  const [])
-              .where((b) => b.vendorId == vendor.id)
-              .toList();
-          final hasRequested = myVendorBookings
-              .any((b) => b.status.unlocksContact);
+          final myVendorBookings =
+              (ref.watch(coupleBookingsProvider).valueOrNull ?? const [])
+                  .where((b) => b.vendorId == vendor.id)
+                  .toList();
+          final hasRequested = myVendorBookings.any(
+            (b) => b.status.unlocksContact,
+          );
           // The button below shows the couple's state with this vendor:
           // settled -> Booked, only pending -> Request sent.
-          final hasSettledBooking =
-              myVendorBookings.any((b) => b.status.isSettled);
-          final hasPendingBooking = myVendorBookings
-              .any((b) => b.status == BookingStatus.pending);
+          final hasSettledBooking = myVendorBookings.any(
+            (b) => b.status.isSettled,
+          );
+          final hasPendingBooking = myVendorBookings.any(
+            (b) => b.status == BookingStatus.pending,
+          );
           final showContact = canManage || isAdmin || hasRequested;
           final showContactHint =
               currentUser?.role == UserRole.couple && !showContact;
@@ -129,7 +131,10 @@ class VendorDetailScreen extends ConsumerWidget {
               ],
               if (vendor.photoUrls.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text('Portfolio photos / የስራ ፎቶዎች', style: theme.textTheme.titleSmall),
+                Text(
+                  'Portfolio photos / የስራ ፎቶዎች',
+                  style: theme.textTheme.titleSmall,
+                ),
                 const SizedBox(height: 8),
                 SizedBox(
                   height: 100,
@@ -137,17 +142,18 @@ class VendorDetailScreen extends ConsumerWidget {
                     scrollDirection: Axis.horizontal,
                     itemCount: vendor.photoUrls.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) => ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.network(
-                        vendor.photoUrls[i],
-                        width: 100,
-                        height: 100,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                            const Icon(Icons.broken_image),
-                      ),
-                    ),
+                    itemBuilder:
+                        (_, i) => ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.network(
+                            vendor.photoUrls[i],
+                            width: 100,
+                            height: 100,
+                            fit: BoxFit.cover,
+                            errorBuilder:
+                                (_, __, ___) => const Icon(Icons.broken_image),
+                          ),
+                        ),
                   ),
                 ),
               ],
@@ -164,10 +170,15 @@ class VendorDetailScreen extends ConsumerWidget {
                   ),
                   if (canManage)
                     TextButton.icon(
-                      onPressed: action.isLoading
-                          ? null
-                          : () => _showAddServiceSheet(
-                                context, ref, vendorId, l10n),
+                      onPressed:
+                          action.isLoading
+                              ? null
+                              : () => _showAddServiceSheet(
+                                context,
+                                ref,
+                                vendorId,
+                                l10n,
+                              ),
                       icon: const Icon(Icons.add, size: 18),
                       label: Text(l10n.vendorAddService),
                     ),
@@ -175,10 +186,11 @@ class VendorDetailScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               servicesAsync.when(
-                loading: () => const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
+                loading:
+                    () => const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
                 error: (_, __) => Text(l10n.marketplaceLoadError),
                 data: (services) {
                   if (services.isEmpty) {
@@ -190,24 +202,28 @@ class VendorDetailScreen extends ConsumerWidget {
                     );
                   }
                   return Column(
-                    children: services
-                        .map(
-                          (s) => _ServiceTile(
-                            service: s,
-                            currency: currency,
-                            canManage: canManage,
-                            onDelete: action.isLoading
-                                ? null
-                                : () => ref
-                                    .read(vendorProfileControllerProvider
-                                        .notifier)
-                                    .deleteService(
-                                      vendorId: vendorId,
-                                      serviceId: s.id,
-                                    ),
-                          ),
-                        )
-                        .toList(),
+                    children:
+                        services
+                            .map(
+                              (s) => _ServiceTile(
+                                service: s,
+                                currency: currency,
+                                canManage: canManage,
+                                onDelete:
+                                    action.isLoading
+                                        ? null
+                                        : () => ref
+                                            .read(
+                                              vendorProfileControllerProvider
+                                                  .notifier,
+                                            )
+                                            .deleteService(
+                                              vendorId: vendorId,
+                                              serviceId: s.id,
+                                            ),
+                              ),
+                            )
+                            .toList(),
                   );
                 },
               ),
@@ -224,10 +240,15 @@ class VendorDetailScreen extends ConsumerWidget {
                   ),
                   if (canManage)
                     TextButton.icon(
-                      onPressed: action.isLoading
-                          ? null
-                          : () => _showAddPackageSheet(
-                                context, ref, vendorId, l10n),
+                      onPressed:
+                          action.isLoading
+                              ? null
+                              : () => _showAddPackageSheet(
+                                context,
+                                ref,
+                                vendorId,
+                                l10n,
+                              ),
                       icon: const Icon(Icons.add, size: 18),
                       label: Text(l10n.vendorAddPackage),
                     ),
@@ -235,10 +256,11 @@ class VendorDetailScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               packagesAsync.when(
-                loading: () => const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
+                loading:
+                    () => const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
                 error: (_, __) => Text(l10n.marketplaceLoadError),
                 data: (packages) {
                   if (packages.isEmpty) {
@@ -250,24 +272,28 @@ class VendorDetailScreen extends ConsumerWidget {
                     );
                   }
                   return Column(
-                    children: packages
-                        .map(
-                          (p) => _PackageTile(
-                            package: p,
-                            currency: currency,
-                            canManage: canManage,
-                            onDelete: action.isLoading
-                                ? null
-                                : () => ref
-                                    .read(vendorProfileControllerProvider
-                                        .notifier)
-                                    .deletePackage(
-                                      vendorId: vendorId,
-                                      packageId: p.id,
-                                    ),
-                          ),
-                        )
-                        .toList(),
+                    children:
+                        packages
+                            .map(
+                              (p) => _PackageTile(
+                                package: p,
+                                currency: currency,
+                                canManage: canManage,
+                                onDelete:
+                                    action.isLoading
+                                        ? null
+                                        : () => ref
+                                            .read(
+                                              vendorProfileControllerProvider
+                                                  .notifier,
+                                            )
+                                            .deletePackage(
+                                              vendorId: vendorId,
+                                              packageId: p.id,
+                                            ),
+                              ),
+                            )
+                            .toList(),
                   );
                 },
               ),
@@ -291,10 +317,11 @@ class VendorDetailScreen extends ConsumerWidget {
                   )
                 else
                   FilledButton.icon(
-                    onPressed: () => context.pushNamed(
-                      'createBooking',
-                      pathParameters: {'vendorId': vendorId},
-                    ),
+                    onPressed:
+                        () => context.pushNamed(
+                          'createBooking',
+                          pathParameters: {'vendorId': vendorId},
+                        ),
                     icon: const Icon(Icons.event_available),
                     label: Text(l10n.bookingRequest),
                   ),
@@ -356,7 +383,10 @@ class _ProfileHeader extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              _categoryLabel(l10n, vendor.category),
+              vendor.religion == null
+                  ? _categoryLabel(l10n, vendor.category)
+                  : '${_categoryLabel(l10n, vendor.category)} · '
+                      '${_religionLabel(l10n, vendor.religion!)}',
               style: theme.textTheme.titleMedium?.copyWith(
                 color: theme.colorScheme.primary,
               ),
@@ -390,18 +420,14 @@ class _ProfileHeader extends StatelessWidget {
                   '★ ${vendor.rating!.toStringAsFixed(1)} (${vendor.reviewCount} ${l10n.vendorReviews})',
                 ),
               ),
-            if (showContact &&
-                vendor.phone != null &&
-                vendor.phone!.isNotEmpty)
+            if (showContact && vendor.phone != null && vendor.phone!.isNotEmpty)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
                 leading: const Icon(Icons.phone_outlined),
                 title: Text(vendor.phone!),
               ),
-            if (showContact &&
-                vendor.email != null &&
-                vendor.email!.isNotEmpty)
+            if (showContact && vendor.email != null && vendor.email!.isNotEmpty)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
@@ -419,8 +445,7 @@ class _ProfileHeader extends StatelessWidget {
             // without a booking, the way a public page is seen.
             if (vendor.tiktokUrl != null && vendor.tiktokUrl!.isNotEmpty)
               _SocialRow(label: 'TikTok', url: vendor.tiktokUrl!),
-            if (vendor.instagramUrl != null &&
-                vendor.instagramUrl!.isNotEmpty)
+            if (vendor.instagramUrl != null && vendor.instagramUrl!.isNotEmpty)
               _SocialRow(label: 'Instagram', url: vendor.instagramUrl!),
             if (vendor.facebookUrl != null && vendor.facebookUrl!.isNotEmpty)
               _SocialRow(label: 'Facebook', url: vendor.facebookUrl!),
@@ -453,9 +478,7 @@ class _SocialRow extends StatelessWidget {
     if (!opened && context.mounted) {
       await Clipboard.setData(ClipboardData(text: text));
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).errorGeneric),
-        ),
+        SnackBar(content: Text(AppLocalizations.of(context).errorGeneric)),
       );
     }
   }
@@ -492,27 +515,37 @@ class _ServiceTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        leading: service.allImages.isNotEmpty
-            ? ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-                  service.allImages.first,
-                  width: 48,
-                  height: 48,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) =>
-                      const Icon(Icons.image_not_supported),
-                ),
-              )
-            : const Icon(Icons.miscellaneous_services_outlined),
+        leading:
+            service.allImages.isNotEmpty
+                ? ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.network(
+                    service.allImages.first,
+                    width: 48,
+                    height: 48,
+                    fit: BoxFit.cover,
+                    errorBuilder:
+                        (_, __, ___) => const Icon(Icons.image_not_supported),
+                  ),
+                )
+                : const Icon(Icons.miscellaneous_services_outlined),
         title: Text(service.name),
-        subtitle: service.description != null && service.description!.isNotEmpty
-            ? Text(service.description!)
-            : null,
+        subtitle:
+            service.description != null && service.description!.isNotEmpty
+                ? Text(service.description!)
+                : null,
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (service.priceEtb != null)
+            if (service.isFree)
+              Text(
+                AppLocalizations.of(context).serviceFree,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              )
+            else if (service.priceEtb != null)
               Text(
                 currency.format(service.priceEtb),
                 style: Theme.of(context).textTheme.titleSmall,
@@ -609,6 +642,7 @@ Future<void> _showAddServiceSheet(
   final nameCtrl = TextEditingController();
   final descCtrl = TextEditingController();
   final priceCtrl = TextEditingController();
+  var isFree = false;
   final uploader = ImageUploadService();
   final picked = <XFile>[];
   final uploadedUrls = <String>[];
@@ -632,8 +666,10 @@ Future<void> _showAddServiceSheet(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(l10n.vendorAddService,
-                      style: Theme.of(ctx).textTheme.titleLarge),
+                  Text(
+                    l10n.vendorAddService,
+                    style: Theme.of(ctx).textTheme.titleLarge,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     'Portfolio photos / የስራ ፎቶዎች',
@@ -642,20 +678,24 @@ Future<void> _showAddServiceSheet(
                   const SizedBox(height: 16),
                   TextField(
                     controller: nameCtrl,
-                    decoration:
-                        InputDecoration(labelText: l10n.vendorServiceName),
+                    decoration: InputDecoration(
+                      labelText: l10n.vendorServiceName,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: descCtrl,
                     decoration: InputDecoration(
-                        labelText: l10n.vendorServiceDescription),
+                      labelText: l10n.vendorServiceDescription,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: priceCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    enabled: !isFree,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                     ],
@@ -664,41 +704,54 @@ Future<void> _showAddServiceSheet(
                       suffixText: 'ETB',
                     ),
                   ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.serviceFreeOption),
+                    value: isFree,
+                    onChanged:
+                        (v) => setModal(() {
+                          isFree = v;
+                          if (isFree) priceCtrl.clear();
+                        }),
+                  ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    onPressed: uploading
-                        ? null
-                        : () async {
-                            final files =
-                                await uploader.pickMultipleImages(maxImages: 6);
-                            if (files.isEmpty) return;
-                            setModal(() {
-                              uploading = true;
-                              picked
-                                ..clear()
-                                ..addAll(files);
-                            });
-                            try {
-                              final urls = await uploader.uploadMany(
-                                files: files,
-                                folder: 'vendors/$vendorId/services',
+                    onPressed:
+                        uploading
+                            ? null
+                            : () async {
+                              final files = await uploader.pickMultipleImages(
+                                maxImages: 6,
                               );
+                              if (files.isEmpty) return;
                               setModal(() {
-                                uploadedUrls
+                                uploading = true;
+                                picked
                                   ..clear()
-                                  ..addAll(urls);
-                                uploading = false;
+                                  ..addAll(files);
                               });
-                            } catch (e) {
-                              setModal(() => uploading = false);
-                              if (ctx.mounted) {
-                                ScaffoldMessenger.of(ctx).showSnackBar(
-                                  SnackBar(
-                                      content: Text(l10n.imageUploadFailed)),
+                              try {
+                                final urls = await uploader.uploadMany(
+                                  files: files,
+                                  folder: 'vendors/$vendorId/services',
                                 );
+                                setModal(() {
+                                  uploadedUrls
+                                    ..clear()
+                                    ..addAll(urls);
+                                  uploading = false;
+                                });
+                              } catch (e) {
+                                setModal(() => uploading = false);
+                                if (ctx.mounted) {
+                                  ScaffoldMessenger.of(ctx).showSnackBar(
+                                    SnackBar(
+                                      content: Text(l10n.imageUploadFailed),
+                                    ),
+                                  );
+                                }
                               }
-                            }
-                          },
+                            },
                     icon: const Icon(Icons.photo_library_outlined),
                     label: Text('Add previous work photos / የቀድሞ ስራ ፎቶዎች'),
                   ),
@@ -714,43 +767,49 @@ Future<void> _showAddServiceSheet(
                         scrollDirection: Axis.horizontal,
                         itemCount: uploadedUrls.length,
                         separatorBuilder: (_, __) => const SizedBox(width: 8),
-                        itemBuilder: (_, i) => ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.network(
-                            uploadedUrls[i],
-                            width: 72,
-                            height: 72,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
+                        itemBuilder:
+                            (_, i) => ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.network(
+                                uploadedUrls[i],
+                                width: 72,
+                                height: 72,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
                       ),
                     ),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: uploading
-                        ? null
-                        : () async {
-                            if (nameCtrl.text.trim().isEmpty) return;
-                            final price = double.tryParse(
-                              priceCtrl.text.trim().replaceAll(',', ''),
-                            );
-                            final ok = await ref
-                                .read(vendorProfileControllerProvider.notifier)
-                                .addService(
-                                  vendorId: vendorId,
-                                  name: nameCtrl.text,
-                                  description: descCtrl.text,
-                                  priceEtb: price,
-                                  imageUrls: List<String>.from(uploadedUrls),
-                                );
-                            if (ctx.mounted) Navigator.pop(ctx);
-                            if (ok && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                    content: Text(l10n.vendorServiceAdded)),
+                    onPressed:
+                        uploading
+                            ? null
+                            : () async {
+                              if (nameCtrl.text.trim().isEmpty) return;
+                              final price = double.tryParse(
+                                priceCtrl.text.trim().replaceAll(',', ''),
                               );
-                            }
-                          },
+                              final ok = await ref
+                                  .read(
+                                    vendorProfileControllerProvider.notifier,
+                                  )
+                                  .addService(
+                                    vendorId: vendorId,
+                                    name: nameCtrl.text,
+                                    description: descCtrl.text,
+                                    priceEtb: price,
+                                    isFree: isFree,
+                                    imageUrls: List<String>.from(uploadedUrls),
+                                  );
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              if (ok && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(l10n.vendorServiceAdded),
+                                  ),
+                                );
+                              }
+                            },
                     child: Text(l10n.vendorSaveService),
                   ),
                 ],
@@ -795,28 +854,35 @@ Future<void> _showAddPackageSheet(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(l10n.vendorAddPackage,
-                      style: Theme.of(ctx).textTheme.titleLarge),
+                  Text(
+                    l10n.vendorAddPackage,
+                    style: Theme.of(ctx).textTheme.titleLarge,
+                  ),
                   const SizedBox(height: 8),
-                  Text('Portfolio photos / የስራ ፎቶዎች',
-                      style: Theme.of(ctx).textTheme.bodySmall),
+                  Text(
+                    'Portfolio photos / የስራ ፎቶዎች',
+                    style: Theme.of(ctx).textTheme.bodySmall,
+                  ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: nameCtrl,
-                    decoration:
-                        InputDecoration(labelText: l10n.vendorPackageName),
+                    decoration: InputDecoration(
+                      labelText: l10n.vendorPackageName,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: descCtrl,
                     decoration: InputDecoration(
-                        labelText: l10n.vendorPackageDescription),
+                      labelText: l10n.vendorPackageDescription,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: priceCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                     ],
@@ -836,34 +902,37 @@ Future<void> _showAddPackageSheet(
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    onPressed: uploading
-                        ? null
-                        : () async {
-                            final files =
-                                await uploader.pickMultipleImages(maxImages: 6);
-                            if (files.isEmpty) return;
-                            setModal(() => uploading = true);
-                            try {
-                              final urls = await uploader.uploadMany(
-                                files: files,
-                                folder: 'vendors/$vendorId/packages',
+                    onPressed:
+                        uploading
+                            ? null
+                            : () async {
+                              final files = await uploader.pickMultipleImages(
+                                maxImages: 6,
                               );
-                              setModal(() {
-                                uploadedUrls
-                                  ..clear()
-                                  ..addAll(urls);
-                                uploading = false;
-                              });
-                            } catch (_) {
-                              setModal(() => uploading = false);
-                              if (ctx.mounted) {
-                                ScaffoldMessenger.of(ctx).showSnackBar(
-                                  SnackBar(
-                                      content: Text(l10n.imageUploadFailed)),
+                              if (files.isEmpty) return;
+                              setModal(() => uploading = true);
+                              try {
+                                final urls = await uploader.uploadMany(
+                                  files: files,
+                                  folder: 'vendors/$vendorId/packages',
                                 );
+                                setModal(() {
+                                  uploadedUrls
+                                    ..clear()
+                                    ..addAll(urls);
+                                  uploading = false;
+                                });
+                              } catch (_) {
+                                setModal(() => uploading = false);
+                                if (ctx.mounted) {
+                                  ScaffoldMessenger.of(ctx).showSnackBar(
+                                    SnackBar(
+                                      content: Text(l10n.imageUploadFailed),
+                                    ),
+                                  );
+                                }
                               }
-                            }
-                          },
+                            },
                     icon: const Icon(Icons.photo_library_outlined),
                     label: Text('Add previous work photos / የቀድሞ ስራ ፎቶዎች'),
                   ),
@@ -876,37 +945,42 @@ Future<void> _showAddPackageSheet(
                     Text('${uploadedUrls.length} ${l10n.imagesSelected}'),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: uploading
-                        ? null
-                        : () async {
-                            if (nameCtrl.text.trim().isEmpty) return;
-                            final price = double.tryParse(
-                              priceCtrl.text.trim().replaceAll(',', ''),
-                            );
-                            if (price == null || price < 0) return;
-                            final items = itemsCtrl.text
-                                .split('\n')
-                                .map((e) => e.trim())
-                                .where((e) => e.isNotEmpty)
-                                .toList();
-                            final ok = await ref
-                                .read(vendorProfileControllerProvider.notifier)
-                                .addPackage(
-                                  vendorId: vendorId,
-                                  name: nameCtrl.text,
-                                  description: descCtrl.text,
-                                  priceEtb: price,
-                                  includedItems: items,
-                                  imageUrls: List<String>.from(uploadedUrls),
-                                );
-                            if (ctx.mounted) Navigator.pop(ctx);
-                            if (ok && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                    content: Text(l10n.vendorPackageAdded)),
+                    onPressed:
+                        uploading
+                            ? null
+                            : () async {
+                              if (nameCtrl.text.trim().isEmpty) return;
+                              final price = double.tryParse(
+                                priceCtrl.text.trim().replaceAll(',', ''),
                               );
-                            }
-                          },
+                              if (price == null || price < 0) return;
+                              final items =
+                                  itemsCtrl.text
+                                      .split('\n')
+                                      .map((e) => e.trim())
+                                      .where((e) => e.isNotEmpty)
+                                      .toList();
+                              final ok = await ref
+                                  .read(
+                                    vendorProfileControllerProvider.notifier,
+                                  )
+                                  .addPackage(
+                                    vendorId: vendorId,
+                                    name: nameCtrl.text,
+                                    description: descCtrl.text,
+                                    priceEtb: price,
+                                    includedItems: items,
+                                    imageUrls: List<String>.from(uploadedUrls),
+                                  );
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              if (ok && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(l10n.vendorPackageAdded),
+                                  ),
+                                );
+                              }
+                            },
                     child: Text(l10n.vendorSavePackage),
                   ),
                 ],
@@ -919,12 +993,27 @@ Future<void> _showAddPackageSheet(
   );
 }
 
+String _religionLabel(AppLocalizations l10n, Religion r) {
+  switch (r) {
+    case Religion.orthodox:
+      return l10n.religionOrthodox;
+    case Religion.protestant:
+      return l10n.religionProtestant;
+    case Religion.islamic:
+      return l10n.religionIslamic;
+    case Religion.other:
+      return l10n.religionOther;
+  }
+}
+
 String _categoryLabel(AppLocalizations l10n, VendorCategory c) {
   switch (c) {
     case VendorCategory.hotels:
       return l10n.vendorCatHotels;
     case VendorCategory.weddingHalls:
       return l10n.vendorCatWeddingHalls;
+    case VendorCategory.churchReligious:
+      return l10n.weddingTypeChurch;
     case VendorCategory.decorations:
       return l10n.vendorCatDecorations;
     case VendorCategory.photography:

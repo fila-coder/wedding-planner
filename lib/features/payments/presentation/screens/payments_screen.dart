@@ -22,11 +22,46 @@ import '../../domain/models/payment_status.dart';
 import '../providers/payment_provider.dart';
 import 'package:wedding_planner_ethiopia/l10n/app_localizations.dart';
 
-class PaymentsScreen extends ConsumerWidget {
-  const PaymentsScreen({super.key});
+class PaymentsScreen extends ConsumerStatefulWidget {
+  const PaymentsScreen({
+    super.key,
+    this.prefillVendorId,
+    this.prefillBookingId,
+  });
+
+  /// Set when arriving from the Agreed popup's Pay now button: the
+  /// record-payment sheet opens by itself, already filled with this
+  /// vendor and booking, so the couple only checks and saves.
+  final String? prefillVendorId;
+  final String? prefillBookingId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PaymentsScreen> createState() => _PaymentsScreenState();
+}
+
+class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
+  bool _prefillOpened = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.prefillVendorId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _prefillOpened) return;
+        _prefillOpened = true;
+        _showCreatePaymentSheet(
+          context,
+          ref,
+          AppLocalizations.of(context),
+          prefillVendorId: widget.prefillVendorId,
+          prefillBookingId: widget.prefillBookingId,
+        );
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final role = ref.watch(currentUserProvider)?.role;
@@ -74,9 +109,7 @@ class PaymentsScreen extends ConsumerWidget {
             // cancelled row behind. The record itself stays in
             // Firestore for the admin fix screen.
             final visible =
-                list
-                    .where((p) => p.status != PaymentStatus.cancelled)
-                    .toList();
+                list.where((p) => p.status != PaymentStatus.cancelled).toList();
             if (visible.isEmpty) {
               return Center(
                 child: Text(l10n.bookingEmpty, textAlign: TextAlign.center),
@@ -449,8 +482,10 @@ class _PaymentTile extends StatelessWidget {
 Future<void> _showCreatePaymentSheet(
   BuildContext context,
   WidgetRef ref,
-  AppLocalizations l10n,
-) async {
+  AppLocalizations l10n, {
+  String? prefillVendorId,
+  String? prefillBookingId,
+}) async {
   final amountCtrl = TextEditingController();
   final noteCtrl = TextEditingController();
   Vendor? selectedVendor;
@@ -479,6 +514,30 @@ Future<void> _showCreatePaymentSheet(
       price == null
           ? ''
           : (price % 1 == 0 ? price.toInt().toString() : price.toString());
+
+  // Arriving from the Agreed popup's Pay now: fill vendor, booking
+  // and service amount before the sheet opens, exactly as if the
+  // couple picked them by hand. Agreed price stays empty.
+  if (prefillVendorId != null) {
+    for (final v in vendors) {
+      if (v.id == prefillVendorId) {
+        selectedVendor = v;
+        break;
+      }
+    }
+    if (selectedVendor != null && prefillBookingId != null) {
+      for (final b in allBookings) {
+        if (b.id == prefillBookingId &&
+            b.vendorId == selectedVendor.id &&
+            b.agreementStatus == AgreementStatus.agreed &&
+            !b.isFree) {
+          selectedBooking = b;
+          amountCtrl.text = priceText(b.targetPriceEtb);
+          break;
+        }
+      }
+    }
+  }
 
   if (!context.mounted) return;
 
@@ -529,7 +588,8 @@ Future<void> _showCreatePaymentSheet(
                       allBookings.any(
                         (b) =>
                             b.vendorId == selectedVendor!.id &&
-                            b.agreementStatus == AgreementStatus.agreed,
+                            b.agreementStatus == AgreementStatus.agreed &&
+                            !b.isFree,
                       )) ...[
                     DropdownButtonFormField<Booking>(
                       value: selectedBooking,
@@ -543,7 +603,8 @@ Future<void> _showCreatePaymentSheet(
                                 (b) =>
                                     b.vendorId == selectedVendor!.id &&
                                     b.agreementStatus ==
-                                        AgreementStatus.agreed,
+                                        AgreementStatus.agreed &&
+                                    !b.isFree,
                               )
                               .map(
                                 (b) => DropdownMenuItem(
@@ -802,7 +863,9 @@ Future<void> _showVendorRecordPaymentSheet(
   // A booking the couple marked "not agreed" never takes a payment.
   bookings =
       bookings
-          .where((b) => b.agreementStatus != AgreementStatus.notAgreed)
+          .where(
+            (b) => b.agreementStatus != AgreementStatus.notAgreed && !b.isFree,
+          )
           .toList();
 
   if (!context.mounted) return;
