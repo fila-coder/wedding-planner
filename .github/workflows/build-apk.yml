@@ -44,6 +44,7 @@ jobs:
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s\n' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          grep -o '"project_id": *"[^"]*"' android/app/google-services.json || echo "no project_id found"
           fi
 
       - name: Flutter pub get
