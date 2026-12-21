@@ -11,6 +11,7 @@ import '../../../auth/domain/models/user_role.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../bookings/domain/models/booking_status.dart';
 import '../../../bookings/presentation/providers/booking_provider.dart';
+import '../../../notifications/presentation/providers/notification_provider.dart';
 import '../../../payments/domain/models/payment_status.dart';
 import '../../../payments/presentation/providers/payment_provider.dart';
 import '../../../subscriptions/presentation/widgets/subscription_status_card.dart';
@@ -99,6 +100,20 @@ class VendorDashboardScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(l10n.vendorDashboardTitle),
         actions: [
+          IconButton(
+            icon: Badge(
+              isLabelVisible:
+                  (ref.watch(unreadNotificationCountProvider).valueOrNull ??
+                      0) >
+                  0,
+              label: Text(
+                '${ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0}',
+              ),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+            tooltip: l10n.notificationsTitle,
+            onPressed: () => context.pushNamed('notifications'),
+          ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => context.pushNamed('settings'),
