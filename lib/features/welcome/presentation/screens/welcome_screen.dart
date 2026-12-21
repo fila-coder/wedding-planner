@@ -4,16 +4,31 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/localization/locale_provider.dart';
+import '../../../../core/utils/update_checker.dart';
+import '../../../auth/domain/models/user_role.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import 'package:wedding_planner_ethiopia/l10n/app_localizations.dart';
 
 /// Welcome screen shown after splash.
 /// Allows language selection and provides a simple entry point.
-class WelcomeScreen extends ConsumerWidget {
+class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) UpdateChecker.checkAndPrompt(context);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final currentLocale = ref.watch(localeProvider);
@@ -77,14 +92,25 @@ class WelcomeScreen extends ConsumerWidget {
               ),
               const Spacer(),
               FilledButton(
-                onPressed: () {
-                  final user = ref.read(currentUserProvider);
-                  if (user != null) {
-                    context.pushNamed('dashboard');
-                  } else {
-                    context.pushNamed('login');
-                  }
-                },
+                // Disabled while the saved session is still loading,
+                // so a signed-in user is never sent to login by race.
+                onPressed: ref.watch(authStateProvider).isLoading
+                    ? null
+                    : () {
+                        final user = ref.read(currentUserProvider);
+                        if (user == null) {
+                          context.pushNamed('login');
+                          return;
+                        }
+                        switch (user.role) {
+                          case UserRole.vendor:
+                            context.goNamed('vendorDashboard');
+                          case UserRole.admin:
+                            context.goNamed('adminDashboard');
+                          case UserRole.couple:
+                            context.pushNamed('dashboard');
+                        }
+                      },
                 child: Text(l10n.getStarted),
               ),
               const SizedBox(height: 12),
