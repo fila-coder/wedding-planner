@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/utils/image_upload_service.dart';
 
+import '../../../guests/domain/models/guest.dart';
 import '../../../guests/presentation/providers/guest_provider.dart';
 import '../../../wedding/presentation/providers/wedding_provider.dart';
 import '../../domain/models/invitation_status.dart';
@@ -230,13 +231,19 @@ Future<void> _showCreateOptions(
   WidgetRef ref,
   AppLocalizations l10n,
 ) async {
-  final guests = ref.read(weddingGuestsProvider).valueOrNull ?? [];
+  // Wait for the guest list: reading valueOrNull here raced the load
+  // and showed only the general invitation when guests existed.
+  final guests = await ref
+      .read(weddingGuestsProvider.future)
+      .catchError((_) => const <Guest>[]);
+  if (!context.mounted) return;
 
   await showModalBottomSheet<void>(
     context: context,
     builder: (ctx) {
       return SafeArea(
-        child: Column(
+        child: SingleChildScrollView(
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
@@ -286,6 +293,7 @@ Future<void> _showCreateOptions(
                     ),
                   ),
           ],
+          ),
         ),
       );
     },
